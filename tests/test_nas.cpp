@@ -173,7 +173,7 @@ private slots:
     void probesARealClip()
     {
         const QString sample = QDir::homePath()
-            + "/projects/reolink-sample-recordings/porch/2026/12/10/Porch_00_20261210161015.mp4";
+            + "/projects/claude/vantise-sample-recordings/porch/2026/12/10/Porch_00_20261210161015.mp4";
         if (!QFile::exists(sample))
             QSKIP("sample recordings not present");
         QCOMPARE(qRound(nas::probeDuration(sample)), 25);
