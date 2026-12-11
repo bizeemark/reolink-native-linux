@@ -100,6 +100,9 @@ public:
 
         // File sources: seconds into the file to start at (see property).
         double startOffset = 0;
+        // File sources: seconds into the file of the frame last shown; -1
+        // before the first (see position()).
+        std::atomic<double> positionSec{-1};
 
         // Recording taps this same demux session (DESIGN §5.5): no second stream.
         std::atomic<bool> recordRequested{false};
@@ -171,6 +174,10 @@ public:
     double speed() const { return m_speed; }
     void setSpeed(double speed);
     double startOffset() const { return m_startOffset; }
+    // A file source's position: seconds into the file of the frame on screen,
+    // -1 before the first frame or for a live stream. Read it when needed (it
+    // changes with every frame, so it has no change signal).
+    Q_INVOKABLE double position() const;
     void setStartOffset(double seconds);
     // A packet source paces itself (native Baichuan): it is told the speed
     // here, now and on every change. Cleared by setSource()/setPacketSource().

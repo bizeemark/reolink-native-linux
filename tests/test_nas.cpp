@@ -216,8 +216,11 @@ private slots:
         player.setSource(clip);
         player.start();
         QTRY_VERIFY_WITH_TIMEOUT(firstLuma >= 0, 10000);
+        // The position reported is the frame on screen's, in the file's time.
+        const double pos = player.position();
         player.stop();
         QVERIFY2(qAbs(firstLuma - 140) <= 6, qPrintable(QString::number(firstLuma)));
+        QVERIFY2(pos >= 6.9 && pos <= 7.6, qPrintable(QString::number(pos)));
     }
 };
 

@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 While the project is pre-1.0, minor versions may still change behaviour.
 
+## [0.4.4] — 2026-12-11
+
+### Fixed
+
+- **The progress slider ran ahead of the video at high speed.** The
+  playhead was moved by a clock (speed x elapsed time), but at 8x or 10x
+  a large clip can't always be decoded that fast, so the slider reached
+  the end and emptied while the clip was still playing. For a NAS clip
+  the playhead now follows the frame on screen.
+
 ## [0.4.3] — 2026-12-11
 
 ### Fixed

@@ -44,6 +44,9 @@ Rectangle {
         viewStart = Math.max(0, Math.min(duration - visibleSpan, sec - visibleSpan / 2));
     }
 
+    // True while the pointer is pressed on the track (dragging the playhead
+    // or panning), so whoever moves the playhead from playback holds off.
+    readonly property bool scrubbing: track.pressed
     // seek fires continuously while pressing/dragging (move the playhead);
     // commit fires once on release (start playback there).
     signal seek(real seconds)

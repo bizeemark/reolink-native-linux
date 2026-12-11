@@ -458,6 +458,9 @@ Item {
             // was clicked until the new spot's first frame arrives.
             if (page.paneCount === 1 && Devices.baichuanPlaybackSeeking(page.deviceRow))
                 return;
+            // A NAS clip's playhead follows its picture (the timer below).
+            if (page.followsPicture)
+                return;
             if (page.playheadSecs < 86399) {
                 // In 4-camera mode, only advance if at least half the assigned panes are streaming
                 // to prevent the timeline from drifting too far during heavy buffering.
@@ -468,6 +471,23 @@ Item {
                     page.playheadSecs = Math.min(86399, page.playheadSecs + page.playSpeed);
                 }
             }
+        }
+    }
+
+    // A NAS clip's playhead comes from the frame on screen, not a clock: at
+    // high speed decoding can fall behind the asked-for rate, and a clock
+    // then ran the playhead (and the progress slider) past the picture.
+    readonly property bool followsPicture: page.paneCount === 1 && page.nasMode
+        && page._nasPlaying !== null && player.state === StreamPlayer.Streaming
+    Timer {
+        interval: 200; repeat: true
+        running: page.followsPicture
+        onTriggered: {
+            if (clipSlider.pressed || timeline.scrubbing || !page._nasPlaying)
+                return;
+            var pos = player.position();
+            if (pos >= 0)
+                page.playheadSecs = Math.min(86399, page._nasPlaying.fileStart + pos);
         }
     }
 

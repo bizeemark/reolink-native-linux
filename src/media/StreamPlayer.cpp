@@ -925,9 +925,11 @@ bool runSession(const std::shared_ptr<Session> &s)
     // then decode up to it without showing those frames (skipBeforeUs), so the
     // picture starts on the exact second asked for.
     qint64 skipBeforeUs = AV_NOPTS_VALUE;
+    // The file's first timestamp: positions (start offset, reported position)
+    // count from here.
+    const qint64 streamStartUs = stream->start_time != AV_NOPTS_VALUE
+        ? av_rescale_q(stream->start_time, stream->time_base, AVRational{1, 1000000}) : 0;
     if (!live && s->startOffset > 0) {
-        const qint64 streamStartUs = stream->start_time != AV_NOPTS_VALUE
-            ? av_rescale_q(stream->start_time, stream->time_base, AVRational{1, 1000000}) : 0;
         const qint64 targetUs = streamStartUs + qint64(s->startOffset * 1000000);
         if (av_seek_frame(fmt, videoIndex,
                           av_rescale_q(targetUs, AVRational{1, 1000000}, stream->time_base),
@@ -1053,6 +1055,12 @@ bool runSession(const std::shared_ptr<Session> &s)
                 ++stats.unusable;
             } else {
                 lastGoodFrameUs = av_gettime_relative();
+                // Where in the file the picture now is (files only): decoding
+                // can fall behind the asked-for speed, so a clock can't tell.
+                if (!live && decoded->pts != AV_NOPTS_VALUE)
+                    s->positionSec.store(double(av_rescale_q(decoded->pts, stream->time_base,
+                                                             AVRational{1, 1000000})
+                                                - streamStartUs) / 1e6);
                 stats = Stats{};
                 const qint64 n = s->framesDecoded.fetch_add(1) + 1;
                 if (!streaming) {
@@ -1544,6 +1552,11 @@ void StreamPlayer::setVideoSink(QVideoSink *sink)
         m_session->sink = sink;
     }
     emit videoSinkChanged();
+}
+
+double StreamPlayer::position() const
+{
+    return m_session ? m_session->positionSec.load() : -1;
 }
 
 qint64 StreamPlayer::framesDecoded() const

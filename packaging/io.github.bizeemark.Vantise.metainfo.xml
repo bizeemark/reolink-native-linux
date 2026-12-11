@@ -28,6 +28,9 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.4.4" date="2026-12-11">
+      <description><p>At high playback speeds, the progress slider and the timeline's playhead follow the picture of a NAS clip instead of running ahead of it.</p></description>
+    </release>
     <release version="0.4.3" date="2026-12-11">
       <description><p>Picking a date on the calendar stops what was playing and moves the playhead back to the start of the day, so Play and Auto-play next go through all of that day's recordings.</p></description>
     </release>
