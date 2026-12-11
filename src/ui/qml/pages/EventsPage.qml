@@ -297,140 +297,145 @@ Item {
         }
 
         // ---- Event list ----
-        ListView {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: Events
-            clip: true
-            spacing: 6
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ListView {
+                id: eventList
+                anchors.fill: parent
+                model: Events
+                clip: true
+                spacing: 6
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-            delegate: Rectangle {
-                required property int index
-                required property string type
-                required property string camera
-                required property string timeText
-                required property string thumbnail
-                required property bool onNas
-                required property var hostId
-                required property var channel
-                required property var timestamp
+                delegate: Rectangle {
+                    required property int index
+                    required property string type
+                    required property string camera
+                    required property string timeText
+                    required property string thumbnail
+                    required property bool onNas
+                    required property var hostId
+                    required property var channel
+                    required property var timestamp
 
-                width: ListView.view.width
-                height: 72
-                radius: Theme.radius
-                color: rowHover.hovered ? Theme.surfaceAlt : Theme.surface
-                border.color: rowHover.hovered ? Theme.border : Qt.rgba(1, 1, 1, 0.04)
-
-                // Left accent bar in the event's type color.
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: 3
+                    width: ListView.view.width
+                    height: 72
                     radius: Theme.radius
-                    color: page.colorFor(type)
-                }
+                    color: rowHover.hovered ? Theme.surfaceAlt : Theme.surface
+                    border.color: rowHover.hovered ? Theme.border : Qt.rgba(1, 1, 1, 0.04)
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 14
-                    anchors.topMargin: 8
-                    anchors.bottomMargin: 8
-                    spacing: 12
-
-                    // Thumbnail (16:9) or type icon
+                    // Left accent bar in the event's type color.
                     Rectangle {
-                        Layout.preferredWidth: 96
-                        Layout.fillHeight: true
-                        radius: 4
-                        color: Theme.paneBackground
-                        clip: true
-                        Image {
-                            anchors.fill: parent
-                            source: thumbnail.length > 0 ? "file://" + thumbnail : ""
-                            // Event snapshots are full resolution: decode at row size.
-                            sourceSize.width: 192
-                            asynchronous: true
-                            fillMode: Image.PreserveAspectCrop
-                            visible: thumbnail.length > 0
-                        }
-                        Text {
-                            anchors.centerIn: parent
-                            visible: thumbnail.length === 0
-                            text: page.iconFor(type)
-                            font.pixelSize: 24
-                            opacity: 0.85
-                        }
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 3
+                        radius: Theme.radius
+                        color: page.colorFor(type)
                     }
 
-                    // Type + camera
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 3
-                        Text {
-                            text: page.labelFor(type)
-                            color: page.colorFor(type)
-                            font.pixelSize: 14
-                            font.bold: true
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 14
+                        anchors.topMargin: 8
+                        anchors.bottomMargin: 8
+                        spacing: 12
+
+                        // Thumbnail (16:9) or type icon
+                        Rectangle {
+                            Layout.preferredWidth: 96
+                            Layout.fillHeight: true
+                            radius: 4
+                            color: Theme.paneBackground
+                            clip: true
+                            Image {
+                                anchors.fill: parent
+                                source: thumbnail.length > 0 ? "file://" + thumbnail : ""
+                                // Event snapshots are full resolution: decode at row size.
+                                sourceSize.width: 192
+                                asynchronous: true
+                                fillMode: Image.PreserveAspectCrop
+                                visible: thumbnail.length > 0
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: thumbnail.length === 0
+                                text: page.iconFor(type)
+                                font.pixelSize: 24
+                                opacity: 0.85
+                            }
                         }
-                        Text {
-                            text: camera
-                            color: Theme.text
-                            font.pixelSize: 13
-                            elide: Text.ElideRight
+
+                        // Type + camera
+                        ColumnLayout {
                             Layout.fillWidth: true
+                            spacing: 3
+                            Text {
+                                text: page.labelFor(type)
+                                color: page.colorFor(type)
+                                font.pixelSize: 14
+                                font.bold: true
+                            }
+                            Text {
+                                text: camera
+                                color: Theme.text
+                                font.pixelSize: 13
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        // Time + affordance
+                        ColumnLayout {
+                            Layout.alignment: Qt.AlignRight
+                            spacing: 3
+                            Text {
+                                text: timeText
+                                color: Theme.textMuted
+                                font.pixelSize: 12
+                                Layout.alignment: Qt.AlignRight
+                            }
+                            Text {
+                                text: qsTr("View ›")
+                                color: rowHover.hovered ? Theme.accent : Theme.textMuted
+                                font.pixelSize: 11
+                                Layout.alignment: Qt.AlignRight
+                            }
                         }
                     }
 
-                    // Time + affordance
-                    ColumnLayout {
-                        Layout.alignment: Qt.AlignRight
-                        spacing: 3
-                        Text {
-                            text: timeText
-                            color: Theme.textMuted
-                            font.pixelSize: 12
-                            Layout.alignment: Qt.AlignRight
-                        }
-                        Text {
-                            text: qsTr("View ›")
-                            color: rowHover.hovered ? Theme.accent : Theme.textMuted
-                            font.pixelSize: 11
-                            Layout.alignment: Qt.AlignRight
-                        }
+                    HoverHandler { id: rowHover }
+                    TapHandler { onTapped: page.jumpToPlayback(hostId, channel, timestamp, onNas) }
+                }
+
+                // Empty state
+                Column {
+                    anchors.centerIn: parent
+                    visible: Events.count === 0
+                    spacing: 8
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "🔔"; font.pixelSize: 40; opacity: 0.7
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Events.filter.length > 0 ? qsTr("No events of this type")
+                                                       : qsTr("No events yet")
+                        color: Theme.text
+                        font.pixelSize: 14
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("Detections from your cameras appear here")
+                        color: Theme.textMuted
+                        font.pixelSize: 12
                     }
                 }
-
-                HoverHandler { id: rowHover }
-                TapHandler { onTapped: page.jumpToPlayback(hostId, channel, timestamp, onNas) }
             }
-
-            // Empty state
-            Column {
-                anchors.centerIn: parent
-                visible: Events.count === 0
-                spacing: 8
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "🔔"; font.pixelSize: 40; opacity: 0.7
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: Events.filter.length > 0 ? qsTr("No events of this type")
-                                                   : qsTr("No events yet")
-                    color: Theme.text
-                    font.pixelSize: 14
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: qsTr("Detections from your cameras appear here")
-                    color: Theme.textMuted
-                    font.pixelSize: 12
-                }
-            }
+            WheelScroll { flickable: eventList }
         }
     }
 }

@@ -85,6 +85,7 @@ set(APP_QML_FILES
     src/ui/qml/components/PoppedWindow.qml
     src/ui/qml/components/LogWindow.qml
     src/ui/qml/components/FisheyeView.qml
+    src/ui/qml/components/WheelScroll.qml
     src/ui/qml/pages/LiveViewPage.qml
     src/ui/qml/NasClips.qml
     src/ui/qml/pages/PlaybackPage.qml

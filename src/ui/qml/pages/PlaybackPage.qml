@@ -778,6 +778,24 @@ Item {
         }
         clipMode = true;
     }
+    // m:ss (h:mm:ss past an hour), for a position inside a recording.
+    function mss(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        return (h > 0 ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":"
+             + String(s).padStart(2, "0");
+    }
+    // The recording covering this moment (the latest-starting one when they
+    // overlap), or null.
+    function recordingAt(sec) {
+        var best = null, segs = timeline.segments;
+        for (var i = 0; i < segs.length; i++) {
+            var sg = segs[i];
+            if (sec >= sg.start && sec <= sg.end && (!best || sg.start >= best.start))
+                best = sg;
+        }
+        return best;
+    }
     function hms(sec) {
         var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
         return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":"
@@ -1490,22 +1508,7 @@ Item {
                         }
                     }
                 }
-                // A ListView's own wheel scrolling crawls (a notch is a small
-                // flick). Move a fixed distance per notch instead, or by the
-                // touchpad's own pixel distance. NoButton: clicks and hovers
-                // still reach the thumbnails underneath.
-                MouseArea {
-                    anchors.fill: thumbList
-                    acceptedButtons: Qt.NoButton
-                    onWheel: (w) => {
-                        var dy = w.pixelDelta.y !== 0 ? w.pixelDelta.y : w.angleDelta.y / 120 * 160;
-                        var top = thumbList.originY;
-                        var bottom = thumbList.originY + thumbList.contentHeight - thumbList.height;
-                        thumbList.contentY = Math.max(top, Math.min(Math.max(top, bottom),
-                                                                    thumbList.contentY - dy));
-                        thumbList.returnToBounds();
-                    }
-                }
+                WheelScroll { flickable: thumbList }
             }
 
             // ---- Synced 4-camera grid (paneCount === 4) --------------------
@@ -1602,6 +1605,98 @@ Item {
                     ];
                     page.playheadSecs = 32400;
                     statusText.text = "5 recordings (mock)";
+                }
+            }
+
+            // Progress through the recording being played: drag to move within
+            // it. The day timeline above is for finding a recording; this is
+            // for moving around inside one. A NAS clip follows the drag (its
+            // file restarts in milliseconds); a camera's recording seeks on
+            // release, so the camera isn't asked to restart for every pixel.
+            RowLayout {
+                id: clipBar
+                readonly property var seg: page.recordingAt(page.playheadSecs)
+                readonly property real length: seg ? Math.max(1, seg.end - seg.start) : 1
+                // Kept in place between recordings (just emptied), so the video
+                // above doesn't jump in size each time a clip ends.
+                visible: page.paneCount === 1 && !page.showThumbs
+                Layout.fillWidth: true
+                spacing: 8
+                property real _lastSeek: -1
+                function seekTo(v) {
+                    if (!clipBar.seg)
+                        return;
+                    clipBar._lastSeek = v;
+                    page.playAt(clipBar.seg.start + v);
+                }
+                Text {
+                    text: clipBar.seg ? page.hms(clipBar.seg.start) : ""
+                    color: Theme.textMuted
+                    font.pixelSize: 11
+                }
+                Slider {
+                    id: clipSlider
+                    Layout.fillWidth: true
+                    enabled: clipBar.seg !== null
+                    opacity: enabled ? 1 : 0.35
+                    from: 0
+                    to: clipBar.length
+                    stepSize: 0
+                    live: true
+                    onMoved: page.playheadSecs = clipBar.seg ? clipBar.seg.start + value : page.playheadSecs
+                    onPressedChanged: {
+                        if (!pressed && clipBar.seg)
+                            clipBar.seekTo(value);
+                        else
+                            clipBar._lastSeek = -1;
+                    }
+                    background: Rectangle {
+                        x: clipSlider.leftPadding
+                        y: clipSlider.topPadding + clipSlider.availableHeight / 2 - height / 2
+                        width: clipSlider.availableWidth
+                        height: 4
+                        radius: 2
+                        color: Theme.border
+                        Rectangle {
+                            width: clipSlider.visualPosition * parent.width
+                            height: parent.height
+                            radius: 2
+                            color: Theme.accent
+                        }
+                    }
+                    handle: Rectangle {
+                        x: clipSlider.leftPadding + clipSlider.visualPosition * (clipSlider.availableWidth - width)
+                        y: clipSlider.topPadding + clipSlider.availableHeight / 2 - height / 2
+                        width: clipSlider.pressed ? 16 : 13
+                        height: width
+                        radius: width / 2
+                        color: clipSlider.pressed || sliderHover.hovered ? Theme.text : Theme.accent
+                        border.color: Theme.paneBackground
+                        HoverHandler { id: sliderHover }
+                    }
+                    // Follows playback, except while being dragged.
+                    Binding on value {
+                        when: !clipSlider.pressed
+                        value: clipBar.seg ? Math.max(0, Math.min(clipBar.length,
+                                                                   page.playheadSecs - clipBar.seg.start)) : 0
+                        restoreMode: Binding.RestoreNone
+                    }
+                    // A NAS clip shows the dragged-to moment as you go.
+                    Timer {
+                        interval: 250
+                        repeat: true
+                        running: clipSlider.pressed && page.nasMode
+                        onTriggered: {
+                            if (Math.abs(clipSlider.value - clipBar._lastSeek) >= 0.5)
+                                clipBar.seekTo(clipSlider.value);
+                        }
+                    }
+                }
+                Text {
+                    text: clipBar.seg ? page.mss(clipSlider.value) + " / " + page.mss(clipBar.length) : ""
+                    color: Theme.textMuted
+                    font.pixelSize: 11
+                    font.features: ({ "tnum": 1 })
                 }
             }
 
