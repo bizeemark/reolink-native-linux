@@ -45,14 +45,18 @@ Item {
     property var _dayCache: ({})
     // In grid mode the calendar follows the first pane's camera.
     function calRow() { return page.paneCount === 4 ? page.gridRows[0] : page.deviceRow; }
-    function _daysKey(row, y, m) { return row + "/" + y + "-" + m; }
+    function _daysKey(row, y, m) { return page.nasRoot + "|" + row + "/" + y + "-" + m; }
     function showMonth(y, m, search) {
         page.calYear = y;
         page.calMonth = m;
         var row = page.calRow();
         page.recordingDays = page._dayCache[page._daysKey(row, y, m)] || [];
-        if (search && row >= 0)
-            Devices.searchRecordingDays(row, y, m);
+        if (search && row >= 0) {
+            if (page.nasMode)
+                Devices.searchNasRecordingDays(row, page.nasRoot, y, m);
+            else
+                Devices.searchRecordingDays(row, y, m);
+        }
     }
     property real playheadSecs: 0    // playhead position (seconds into the day)
     // Manual view-rotation for the single-pane camera (grid panes carry their own).
@@ -73,6 +77,36 @@ Item {
     // Some camera firmware closes /flv when HTTPS is enabled. After the first
     // FLV failure the page uses the native Baichuan sub stream for playback.
     property bool useBaichuan: false
+    // Recordings from the clips the cameras saved to a NAS share (mounted as a
+    // folder) instead of from the cameras' own storage.
+    readonly property bool nasMode: pbStore.nasSource && pbStore.nasFolder !== ""
+    readonly property string nasRoot: nasMode ? pbStore.nasFolder : ""
+    onNasRootChanged: {
+        Logs.uiDebug(nasMode ? "playback: source NAS " + nasRoot : "playback: source camera");
+        page._suppressResume = true;
+        player.stop();
+        stopAllPanes();
+        page._dayCache = ({});
+        page.gridSegs = ({});
+        page.gridEvents = ({});
+        timeline.segments = [];
+        // Deferred: at startup this fires as the stored setting loads, before
+        // the date is set to today.
+        Qt.callLater(page.refresh);
+    }
+    function chooseSource(nas) {
+        if (nas && pbStore.nasFolder === "")
+            nasFolderDialog.open(); // switches to NAS once a folder is chosen
+        else
+            pbStore.nasSource = nas;
+    }
+    // One camera's recordings for the selected day, from wherever they're read.
+    function searchDay(row) {
+        if (page.nasMode)
+            Devices.searchNasRecordings(row, page.nasRoot, page.selYear, page.selMonth, page.selDay);
+        else
+            Devices.searchRecordings(row, page.selYear, page.selMonth, page.selDay);
+    }
     // Recorded-playback speed, like the official client's 1x..16x.
     readonly property var playSpeeds: [1, 2, 4, 8, 10, 16]
     property real playSpeed: 1
@@ -186,6 +220,10 @@ Item {
         property string hiddenKinds: ""
         // Remember SD/HD across restarts: event jumps and Play use it.
         property alias hdMode: page.hdMode
+        // The folder a NAS share with the cameras' clips is mounted at ("" =
+        // none chosen), and whether Playback reads from it.
+        property string nasFolder: ""
+        property bool nasSource: false
     }
 
     // Panes are per-CAMERA (model: Devices), so these iterate device rows —
@@ -315,7 +353,7 @@ Item {
             page._gridResumeSecs = page.playheadSecs;
         }
         if (page.gridSegs[row] === undefined) {
-            Devices.searchRecordings(row, page.selYear, page.selMonth, page.selDay);
+            page.searchDay(row);
         } else {
             recomputeGrid();
             resumePaneIfPending(row);
@@ -392,7 +430,7 @@ Item {
     Timer {
         interval: 12000; repeat: false
         running: page.active && page.paneCount === 1 && page.deviceRow >= 0
-                 && !page.hdMode && !page.useBaichuan
+                 && !page.hdMode && !page.useBaichuan && !page.nasMode
                  && player.state === StreamPlayer.Connecting && page.flvFallbackAllowed()
         onTriggered: {
             page.useBaichuan = true;
@@ -402,8 +440,9 @@ Item {
 
     function refresh() {
         page.missedEvent = null; // a different camera or day: the event still no longer applies
-        // The day search below also reports its month's days.
-        page.showMonth(page.selYear, page.selMonth, false);
+        // A camera's day search below also reports its month's days; a NAS
+        // folder's days are a separate listing.
+        page.showMonth(page.selYear, page.selMonth, page.nasMode);
         if (page.paneCount === 4) {
             // One Search per distinct grid camera. These queue behind the
             // per-device request lock in ReolinkHttpClient rather than racing —
@@ -413,12 +452,12 @@ Item {
                 var r = page.gridRows[i];
                 if (r === undefined || r < 0 || done[r]) continue;
                 done[r] = true;
-                Devices.searchRecordings(r, page.selYear, page.selMonth, page.selDay);
+                page.searchDay(r);
             }
             return;
         }
         if (page.deviceRow >= 0)
-            Devices.searchRecordings(page.deviceRow, page.selYear, page.selMonth, page.selDay);
+            page.searchDay(page.deviceRow);
     }
 
     // Unix epoch (local time) at a given second into the selected day.
@@ -445,7 +484,7 @@ Item {
         target: player
         function onStateChanged() {
             // HTTPS /flv is rejected by some firmware; switch to Baichuan once.
-            if (player.state === StreamPlayer.Error && page.paneCount === 1
+            if (player.state === StreamPlayer.Error && page.paneCount === 1 && !page.nasMode
                     && !page.hdMode && page.deviceRow >= 0 && !page.useBaichuan
                     && page.flvFallbackAllowed()) {
                 page.useBaichuan = true;
@@ -507,6 +546,10 @@ Item {
             player.stop();
             return;
         }
+        if (page.nasMode) {
+            page.playNas(sec);
+            return;
+        }
         if (page.hdMode) {
             page.playHd(sec);
             return;
@@ -536,6 +579,21 @@ Item {
         }
         player.expectedSize = Devices.declaredSize(page.deviceRow, false); // sub
         player.source = url;
+        player.start();
+    }
+
+    // A NAS clip plays from its file, started at the moment's offset into it.
+    function playNas(sec) {
+        var clip = NasClips.clipAt(timeline.segments, sec);
+        if (!clip) {
+            player.stop();
+            return;
+        }
+        statusText.text = clip.name;
+        player.loop = false;
+        player.expectedSize = Qt.size(-1, -1); // the file says how it's turned
+        player.startOffset = sec - clip.fileStart;
+        player.source = clip.file;
         player.start();
     }
 
@@ -649,6 +707,16 @@ Item {
         onCancelRequested: Devices.cancelExport()
     }
     FolderDialog {
+        id: nasFolderDialog
+        title: qsTr("Folder your NAS share is mounted at")
+        currentFolder: pbStore.nasFolder !== "" ? "file://" + pbStore.nasFolder
+                       : StandardPaths.writableLocation(StandardPaths.HomeLocation)
+        onAccepted: {
+            pbStore.nasFolder = decodeURIComponent(selectedFolder.toString().replace(/^file:\/\//, ""));
+            pbStore.nasSource = true;
+        }
+    }
+    FolderDialog {
         id: exportFolderDialog
         title: qsTr("Save exported clips to")
         currentFolder: "file://" + page.exportFolderShown
@@ -743,7 +811,8 @@ Item {
             }
             if (row === page.deviceRow) {
                 timeline.segments = segments;
-                statusText.text = segments.length + qsTr(" recordings");
+                statusText.text = page.nasMode ? qsTr("Clips on the NAS: %1").arg(segments.length)
+                                               : segments.length + qsTr(" recordings");
                 // Detection markers: the inbox's at once, the device's full list
                 // when its event search answers.
                 page.dayEvents = page.inboxMarkers(row);
@@ -928,6 +997,63 @@ Item {
                             background: Rectangle { color: Theme.surfaceAlt
                                                     border.color: Theme.border; radius: 4 }
                         }
+                    }
+                }
+                // Where recordings come from: the cameras' own storage, or the
+                // clips they saved to a NAS share.
+                Rectangle { width: 1; height: 20; color: Theme.border }
+                Repeater {
+                    model: [{ nas: false, label: qsTr("Camera") }, { nas: true, label: qsTr("NAS") }]
+                    Rectangle {
+                        required property var modelData
+                        readonly property bool on: page.nasMode === modelData.nas
+                        width: srcText.implicitWidth + 20; height: 26; radius: Theme.radius
+                        color: on ? Theme.accentDim : srcHover.hovered ? Theme.surfaceAlt : Theme.surface
+                        border.color: Theme.border
+                        Text {
+                            id: srcText
+                            anchors.centerIn: parent
+                            text: parent.modelData.label
+                            color: parent.on ? Theme.text : Theme.textMuted
+                            font.pixelSize: 12
+                        }
+                        HoverHandler { id: srcHover }
+                        TapHandler { onTapped: page.chooseSource(parent.modelData.nas) }
+                        ToolTip {
+                            visible: srcHover.hovered
+                            delay: 500
+                            x: (parent.width - width) / 2
+                            y: parent.height + 6
+                            contentItem: Text {
+                                text: !modelData.nas ? qsTr("Recordings stored on the camera or NVR")
+                                    : pbStore.nasFolder !== "" ? qsTr("Clips in %1").arg(page.shortPath(pbStore.nasFolder))
+                                    : qsTr("Choose the folder your NAS share is mounted at")
+                                color: Theme.text; font.pixelSize: 11
+                            }
+                            background: Rectangle { color: Theme.surfaceAlt
+                                                    border.color: Theme.border; radius: 4 }
+                        }
+                    }
+                }
+                Rectangle {
+                    visible: page.nasMode
+                    width: 30; height: 26; radius: Theme.radius
+                    color: nasDirHover.hovered ? Theme.surfaceAlt : Theme.surface
+                    border.color: Theme.border
+                    Text { anchors.centerIn: parent; text: "\u2026"; color: Theme.text; font.pixelSize: 13 }
+                    HoverHandler { id: nasDirHover }
+                    TapHandler { onTapped: nasFolderDialog.open() }
+                    ToolTip {
+                        visible: nasDirHover.hovered
+                        delay: 500
+                        x: (parent.width - width) / 2
+                        y: parent.height + 6
+                        contentItem: Text {
+                            text: qsTr("Change NAS folder (%1)").arg(page.shortPath(pbStore.nasFolder))
+                            color: Theme.text; font.pixelSize: 11
+                        }
+                        background: Rectangle { color: Theme.surfaceAlt
+                                                border.color: Theme.border; radius: 4 }
                     }
                 }
                 Item { Layout.fillWidth: true }
@@ -1221,6 +1347,7 @@ Item {
                         label: name
                         viewRotation: rotationOverride
                         segments: page.gridSegs[index] || []
+                        nasMode: page.nasMode
                         playheadSecs: page.playheadSecs
                         // HD only while maximized; restoring forces SD (the pane
                         // handles the switch-back itself when this goes false).
@@ -1408,7 +1535,8 @@ Item {
                 // Single-pane only — it targets THE camera, and grid mode has four.
                 Rectangle {
                     id: exportBtn
-                    visible: page.paneCount === 1
+                    // NAS clips are files already: nothing to download.
+                    visible: page.paneCount === 1 && !page.nasMode
                     property bool busy: false
                     property real progress: 0
                     width: expRow.implicitWidth + 18; height: 30; radius: Theme.radius
@@ -1514,7 +1642,8 @@ Item {
                 // stream (as in the official client): the device budget allows only
                 // 2 concurrent main streams, and a 4-pane grid would blow past it.
                 Rectangle {
-                    visible: page.paneCount === 1
+                    // A NAS clip plays as the camera saved it.
+                    visible: page.paneCount === 1 && !page.nasMode
                     width: 52; height: 30; radius: Theme.radius
                     color: page.hdMode ? Theme.accent : (hdHover.hovered ? Theme.surfaceAlt : Theme.surface)
                     border.color: page.hdMode ? Theme.accent : Theme.border

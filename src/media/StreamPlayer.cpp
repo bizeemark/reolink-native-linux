@@ -921,6 +921,25 @@ bool runSession(const std::shared_ptr<Session> &s)
         }
     } loopGuard{packet, frame, hwTransfer, converted, &sws};
 
+    // A file started partway in: jump to the keyframe at or before the spot,
+    // then decode up to it without showing those frames (skipBeforeUs), so the
+    // picture starts on the exact second asked for.
+    qint64 skipBeforeUs = AV_NOPTS_VALUE;
+    if (!live && s->startOffset > 0) {
+        const qint64 streamStartUs = stream->start_time != AV_NOPTS_VALUE
+            ? av_rescale_q(stream->start_time, stream->time_base, AVRational{1, 1000000}) : 0;
+        const qint64 targetUs = streamStartUs + qint64(s->startOffset * 1000000);
+        if (av_seek_frame(fmt, videoIndex,
+                          av_rescale_q(targetUs, AVRational{1, 1000000}, stream->time_base),
+                          AVSEEK_FLAG_BACKWARD) >= 0) {
+            avcodec_flush_buffers(dec);
+            skipBeforeUs = targetUs;
+        } else {
+            qCInfo(lcMedia).noquote() << s->logName << "couldn't seek to" << s->startOffset
+                                      << "s; playing from the start";
+        }
+    }
+
     // Each reconnect is a new decoder/session. It must report Streaming again
     // after its first frame so clients can restore the video surface.
     bool streaming = false;
@@ -950,6 +969,16 @@ bool runSession(const std::shared_ptr<Session> &s)
                 ++stats.corrupt;
                 av_frame_unref(frame);
                 continue;
+            }
+            // Still before a file's start offset: decoded only to reach it.
+            if (skipBeforeUs != static_cast<qint64>(AV_NOPTS_VALUE)) {
+                const qint64 ts = frame->best_effort_timestamp;
+                if (ts != AV_NOPTS_VALUE
+                    && av_rescale_q(ts, stream->time_base, AVRational{1, 1000000}) < skipBeforeUs) {
+                    av_frame_unref(frame);
+                    continue;
+                }
+                skipBeforeUs = AV_NOPTS_VALUE;
             }
             // Hardware frames live on the GPU; pull them into system memory.
             AVFrame *decoded = frame;
@@ -1141,7 +1170,12 @@ bool runSession(const std::shared_ptr<Session> &s)
         }
         if (hasAudio && packet->stream_index == audioIndex) {
             ++stats.audio;
-            if (s->audioEnabled.load(std::memory_order_relaxed))
+            // Sound before a file's start offset would run ahead of the picture.
+            const bool beforeStart = skipBeforeUs != static_cast<qint64>(AV_NOPTS_VALUE)
+                && packet->pts != AV_NOPTS_VALUE
+                && av_rescale_q(packet->pts, fmt->streams[audioIndex]->time_base,
+                                AVRational{1, 1000000}) < skipBeforeUs;
+            if (s->audioEnabled.load(std::memory_order_relaxed) && !beforeStart)
                 audio.decode(packet, *s->audioRing);
             av_packet_unref(packet);
             continue;
@@ -1545,6 +1579,15 @@ void StreamPlayer::setRetryOnError(bool v)
     emit retryOnErrorChanged();
 }
 
+void StreamPlayer::setStartOffset(double seconds)
+{
+    seconds = qMax(0.0, seconds);
+    if (qFuzzyCompare(m_startOffset + 1, seconds + 1))
+        return;
+    m_startOffset = seconds;
+    emit startOffsetChanged();
+}
+
 void StreamPlayer::setSpeed(double speed)
 {
     speed = qBound(0.25, speed, 64.0);
@@ -1585,6 +1628,7 @@ void StreamPlayer::start()
     s->loop.store(m_loop);
     s->retryOnError.store(m_retryOnError);
     s->speed.store(m_speed);
+    s->startOffset = m_startOffset;
     if (!m_audioRing)
         m_audioRing = std::make_shared<AudioRing>(chooseAudioFormat());
     s->audioRing = m_audioRing;

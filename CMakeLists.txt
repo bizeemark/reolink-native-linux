@@ -30,6 +30,7 @@ add_library(reolink_core STATIC
     src/core/CredentialStore.h src/core/CredentialStore.cpp
     src/core/Notifier.h src/core/Notifier.cpp
     src/core/Updater.h src/core/Updater.cpp
+    src/core/NasLibrary.h src/core/NasLibrary.cpp
     src/core/SingleInstance.h src/core/SingleInstance.cpp
     src/protocol/Json.h
     src/protocol/ReolinkApi.h src/protocol/ReolinkApi.cpp
@@ -41,7 +42,7 @@ add_library(reolink_core STATIC
     src/protocol/BaichuanSettings.h src/protocol/BaichuanSettings.cpp
     src/protocol/BaichuanRecording.h src/protocol/BaichuanRecording.cpp
     src/protocol/BaichuanSession.h src/protocol/BaichuanSession.cpp
-    src/device/DeviceManager.h src/device/DeviceManager.cpp
+    src/device/DeviceManager.h src/device/DeviceManager.cpp src/device/DeviceManagerNas.cpp
     src/device/NativePtzLink.h src/device/NativePtzLink.cpp
     src/device/DeviceDiscovery.h src/device/DeviceDiscovery.cpp
     src/device/EventManager.h src/device/EventManager.cpp
@@ -85,6 +86,7 @@ set(APP_QML_FILES
     src/ui/qml/components/LogWindow.qml
     src/ui/qml/components/FisheyeView.qml
     src/ui/qml/pages/LiveViewPage.qml
+    src/ui/qml/NasClips.qml
     src/ui/qml/pages/PlaybackPage.qml
     src/ui/qml/pages/EventsPage.qml
     src/ui/qml/pages/DeviceSettingsPage.qml
@@ -102,7 +104,8 @@ foreach(qml_file IN LISTS APP_QML_FILES)
     string(REPLACE "src/ui/qml/" "" qml_alias "${qml_file}")
     set_source_files_properties(${qml_file} PROPERTIES QT_RESOURCE_ALIAS "${qml_alias}")
 endforeach()
-set_source_files_properties(src/ui/qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(src/ui/qml/Theme.qml src/ui/qml/NasClips.qml
+                            PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(reolink-client
     URI ReolinkApp
@@ -167,7 +170,7 @@ endforeach()
 # Tests
 # ---------------------------------------------------------------------------
 enable_testing()
-foreach(t IN ITEMS test_protocol test_database test_singleinstance test_tls test_baichuan test_rtsp_teardown test_logging)
+foreach(t IN ITEMS test_protocol test_database test_singleinstance test_tls test_baichuan test_rtsp_teardown test_logging test_nas)
     qt_add_executable(${t} tests/${t}.cpp)
     target_link_libraries(${t} PRIVATE reolink_core Qt6::Test)
     add_test(NAME ${t} COMMAND ${t})

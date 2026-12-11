@@ -56,6 +56,9 @@ Rectangle {
     property bool audioOn: false // this pane is the one being listened to
     property real speed: 1       // recorded-playback speed, set by the page
     property bool hdActive: false
+    // Segments are NAS clips (each with `file` and `fileStart`), played from
+    // the files rather than from the camera.
+    property bool nasMode: false
     // HTTP-FLV is unavailable over HTTPS on some camera firmware (the server
     // closes the TLS connection on /flv). Once it fails, use Baichuan for the
     // sub stream instead of retrying FLV forever.
@@ -120,7 +123,7 @@ Rectangle {
         function onStateChanged() {
             // FLV over HTTPS can fail before any packet arrives (firmware closes
             // /flv). Switch this pane to the native Baichuan sub stream once.
-            if (player.state === StreamPlayer.Error
+            if (player.state === StreamPlayer.Error && !root.nasMode
                     && !root.hdActive && root.hasSource && !root.useBaichuan
                     && root.flvFallbackAllowed()) {
                 root.useBaichuan = true;
@@ -153,6 +156,19 @@ Rectangle {
         _suppressResume = false;
         if (!covered(sec)) {
             player.stop();
+            return;
+        }
+        if (nasMode) {
+            var clip = NasClips.clipAt(segments, sec);
+            if (!clip) {
+                player.stop();
+                return;
+            }
+            player.loop = false;
+            player.expectedSize = Qt.size(-1, -1);
+            player.startOffset = sec - clip.fileStart;
+            player.source = clip.file;
+            player.start();
             return;
         }
         if (hdActive) {
@@ -198,7 +214,7 @@ Rectangle {
     Timer {
         interval: 12000
         repeat: false
-        running: root.visible && root.hasSource && !root.hdActive
+        running: root.visible && root.hasSource && !root.hdActive && !root.nasMode
                  && !root.useBaichuan && player.state === StreamPlayer.Connecting
                  && root.flvFallbackAllowed()
         onTriggered: {
@@ -349,7 +365,7 @@ Rectangle {
 
     // Quality toggle, maximized pane only.
     Rectangle {
-        visible: root.showHdToggle
+        visible: root.showHdToggle && !root.nasMode
         anchors.bottom: parent.bottom
         anchors.right: parent.right
         anchors.margins: 10

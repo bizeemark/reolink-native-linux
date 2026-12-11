@@ -58,6 +58,9 @@ class StreamPlayer : public QObject
     Q_PROPERTY(bool retryOnError READ retryOnError WRITE setRetryOnError NOTIFY retryOnErrorChanged)
     // Recorded-playback speed multiplier (1 = real time). Live sources ignore it.
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
+    // Where a file source starts, in seconds from its beginning (0 = the start).
+    // Read by the next start(); live and packet sources ignore it.
+    Q_PROPERTY(double startOffset READ startOffset WRITE setStartOffset NOTIFY startOffsetChanged)
     Q_PROPERTY(bool recording READ recording NOTIFY recordingChanged)
     // Play the stream's audio track (if it has one). Off by default; the
     // track is still demuxed but not decoded while off.
@@ -94,6 +97,9 @@ public:
 
         // Playback speed for file pacing (1 = real time).
         std::atomic<double> speed{1.0};
+
+        // File sources: seconds into the file to start at (see property).
+        double startOffset = 0;
 
         // Recording taps this same demux session (DESIGN §5.5): no second stream.
         std::atomic<bool> recordRequested{false};
@@ -164,6 +170,8 @@ public:
 
     double speed() const { return m_speed; }
     void setSpeed(double speed);
+    double startOffset() const { return m_startOffset; }
+    void setStartOffset(double seconds);
     // A packet source paces itself (native Baichuan): it is told the speed
     // here, now and on every change. Cleared by setSource()/setPacketSource().
     // Not a QML API.
@@ -205,6 +213,7 @@ signals:
     void loopChanged();
     void retryOnErrorChanged();
     void speedChanged();
+    void startOffsetChanged();
     void recordingChanged();
     void audioEnabledChanged();
     void hasAudioChanged();
@@ -231,6 +240,7 @@ private:
     bool m_recording = false;
     bool m_retryOnError = false;
     double m_speed = 1.0;
+    double m_startOffset = 0;
     std::function<void(double)> m_speedListener;
     bool m_audioEnabled = false;
     bool m_hasAudio = false;

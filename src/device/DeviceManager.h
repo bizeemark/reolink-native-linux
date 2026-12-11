@@ -208,6 +208,17 @@ public:
     // The day's detections from the device's own index (Baichuan alarm search):
     // reports alarmEventsFound with [{ start, end, kinds }], seconds into the day.
     Q_INVOKABLE void searchAlarmEvents(int row, int year, int month, int day);
+    // Playback from clips the camera saved to a NAS share, read from `root`
+    // (the share mounted as a folder; see core/NasLibrary.h). The camera's
+    // folder under root is found by its name. searchNasRecordings reports
+    // through recordingsFound like searchRecordings, each segment also
+    // carrying `file` (the clip's path) and `fileStart` (the clip's start,
+    // seconds into the day; negative for one that began the day before), or
+    // recordingsFailed when root has no folder for this camera.
+    Q_INVOKABLE void searchNasRecordings(int row, const QString &root, int year, int month,
+                                         int day);
+    // The month's days that have NAS clips (recordingDaysFound).
+    Q_INVOKABLE void searchNasRecordingDays(int row, const QString &root, int year, int month);
     // Playable HTTP-FLV URL for a recording starting at startEpoch (Unix seconds).
     Q_INVOKABLE QString playbackUrl(int row, qint64 startEpoch, bool mainStream = false);
     // Full-resolution (main-stream) playback: download the clip covering
