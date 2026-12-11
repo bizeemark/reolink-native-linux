@@ -27,6 +27,15 @@ const QRegularExpression &clipPattern()
     return re;
 }
 
+// The same for the JPEG snapshots, whose time is when the picture was taken.
+const QRegularExpression &snapshotPattern()
+{
+    static const QRegularExpression re(
+        QStringLiteral("^(.+)_(\\d{2})_(\\d{14})\\.jpe?g$"),
+        QRegularExpression::CaseInsensitiveOption);
+    return re;
+}
+
 QString dayFolder(const QString &cameraFolder, const QDate &day)
 {
     return QDir(cameraFolder).filePath(QStringLiteral("%1/%2/%3")
@@ -39,6 +48,47 @@ QStringList clipFiles(const QString &folder)
 {
     return QDir(folder).entryList({QStringLiteral("*.mp4"), QStringLiteral("*.MP4")},
                                   QDir::Files | QDir::Readable, QDir::Name);
+}
+
+struct Snapshot {
+    QDateTime taken;
+    QString path;
+};
+
+// A day folder's snapshots, oldest first.
+QVector<Snapshot> snapshotsIn(const QString &folder)
+{
+    QVector<Snapshot> out;
+    const QStringList files = QDir(folder).entryList(
+        {QStringLiteral("*.jpg"), QStringLiteral("*.JPG"), QStringLiteral("*.jpeg")},
+        QDir::Files | QDir::Readable, QDir::Name);
+    for (const QString &f : files) {
+        const QRegularExpressionMatch m = snapshotPattern().match(f);
+        if (!m.hasMatch())
+            continue;
+        const QDateTime t = QDateTime::fromString(m.captured(3), QStringLiteral("yyyyMMddHHmmss"));
+        if (t.isValid())
+            out.append({t, QDir(folder).filePath(f)});
+    }
+    std::sort(out.begin(), out.end(),
+              [](const Snapshot &a, const Snapshot &b) { return a.taken < b.taken; });
+    return out;
+}
+
+// The snapshot taken for a clip: the first one from just before its start up
+// to its end (cameras take it a few seconds in), or within a minute of the
+// start when the length isn't known.
+QString snapshotFor(const Clip &clip, const QVector<Snapshot> &snaps)
+{
+    const QDateTime from = clip.start.addSecs(-2);
+    const QDateTime to = clip.duration > 0 ? clip.end() : clip.start.addSecs(60);
+    for (const Snapshot &s : snaps) {
+        if (s.taken > to)
+            break;
+        if (s.taken >= from)
+            return s.path;
+    }
+    return {};
 }
 
 // Folders named by number only (2026, 12, 09), newest first.
@@ -162,7 +212,11 @@ QVector<Clip> clipsForDay(const QString &cameraFolder, const QDate &day,
     const QDateTime dayEnd(day.addDays(1), QTime(0, 0));
     for (const QDate &folderDay : {day.addDays(-1), day}) {
         const QString folder = dayFolder(cameraFolder, folderDay);
-        for (const QString &f : clipFiles(folder)) {
+        const QStringList files = clipFiles(folder);
+        if (files.isEmpty())
+            continue;
+        const QVector<Snapshot> snaps = snapshotsIn(folder);
+        for (const QString &f : files) {
             Clip c;
             if (!parseClipName(f, nullptr, nullptr, &c.start))
                 continue;
@@ -174,8 +228,36 @@ QVector<Clip> clipsForDay(const QString &cameraFolder, const QDate &day,
             c.duration = probe ? probe(c.path) : 0;
             if (c.duration <= 0)
                 c.duration = kFallbackDuration;
-            if (c.end() > dayStart && c.start < dayEnd)
+            if (c.end() > dayStart && c.start < dayEnd) {
+                c.snapshot = snapshotFor(c, snaps);
                 out.append(c);
+            }
+        }
+    }
+    std::sort(out.begin(), out.end(),
+              [](const Clip &a, const Clip &b) { return a.start < b.start; });
+    return out;
+}
+
+QVector<Clip> clipsInMonth(const QString &cameraFolder, int year, int month)
+{
+    QVector<Clip> out;
+    const QDate first(year, month, 1);
+    if (cameraFolder.isEmpty() || !first.isValid())
+        return out;
+    for (int d = 1; d <= first.daysInMonth(); ++d) {
+        const QString folder = dayFolder(cameraFolder, QDate(year, month, d));
+        const QStringList files = clipFiles(folder);
+        if (files.isEmpty())
+            continue;
+        const QVector<Snapshot> snaps = snapshotsIn(folder);
+        for (const QString &f : files) {
+            Clip c;
+            if (!parseClipName(f, nullptr, nullptr, &c.start))
+                continue;
+            c.path = QDir(folder).filePath(f);
+            c.snapshot = snapshotFor(c, snaps);
+            out.append(c);
         }
     }
     std::sort(out.begin(), out.end(),

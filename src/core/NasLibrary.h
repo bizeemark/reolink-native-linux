@@ -21,6 +21,7 @@ struct Clip {
     QString path;
     QDateTime start;      // local time, from the file name
     double duration = 0;  // seconds, from the file itself
+    QString snapshot;     // the JPEG the camera saved with it; empty if none
     QDateTime end() const { return start.addMSecs(qint64(duration * 1000)); }
 };
 
@@ -51,6 +52,10 @@ double probeDuration(const QString &path);
 inline constexpr double kFallbackDuration = 30;
 QVector<Clip> clipsForDay(const QString &cameraFolder, const QDate &day,
                           const DurationProbe &probe = probeDuration);
+
+// Every clip in a month, oldest first, with snapshots but without lengths
+// (duration 0): for the thumbnail view, which shouldn't have to open each file.
+QVector<Clip> clipsInMonth(const QString &cameraFolder, int year, int month);
 
 // Days of the month that have at least one clip (for the calendar).
 QList<int> daysWithClips(const QString &cameraFolder, int year, int month);

@@ -219,6 +219,9 @@ public:
                                          int day);
     // The month's days that have NAS clips (recordingDaysFound).
     Q_INVOKABLE void searchNasRecordingDays(int row, const QString &root, int year, int month);
+    // Every NAS clip of a month for the thumbnail view (nasMonthClipsFound):
+    // [{ file, snapshot, day, start }] oldest first, start in seconds into its day.
+    Q_INVOKABLE void searchNasMonthClips(int row, const QString &root, int year, int month);
     // Playable HTTP-FLV URL for a recording starting at startEpoch (Unix seconds).
     Q_INVOKABLE QString playbackUrl(int row, qint64 startEpoch, bool mainStream = false);
     // Full-resolution (main-stream) playback: download the clip covering
@@ -334,6 +337,7 @@ signals:
     void recordingsFound(int row, const QVariantList &segments);
     void recordingDaysFound(int row, int year, int month, const QVariantList &days);
     void recordingsFailed(int row, const QString &error);
+    void nasMonthClipsFound(int row, int year, int month, const QVariantList &clips);
     void alarmEventsFound(int row, int year, int month, int day, const QVariantList &events);
     void alarmEventsFailed(int row, int year, int month, int day, const QString &error);
     void hdClipReady(int row, const QString &localPath, qint64 startEpoch);

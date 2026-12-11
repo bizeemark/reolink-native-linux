@@ -104,10 +104,47 @@ private slots:
         QCOMPARE(clips[2].start, QDateTime(QDate(2026, 12, 10), QTime(16, 10, 15)));
         QCOMPARE(clips[2].end(), QDateTime(QDate(2026, 12, 10), QTime(16, 10, 40)));
         QVERIFY(clips[2].path.endsWith("porch/2026/12/10/Porch_00_20261210161015.mp4"));
+        // The snapshot taken 4 s in belongs to that clip; the others have none.
+        QVERIFY(clips[2].snapshot.endsWith("porch/2026/12/10/Porch_00_20261210161019.jpg"));
+        QVERIFY(clips[1].snapshot.isEmpty());
+        QVERIFY(clips[0].snapshot.isEmpty());
 
         // The day before still has its midnight clip.
         const auto before = nas::clipsForDay(dir.filePath("porch"), QDate(2026, 12, 9), fakeProbe);
         QCOMPARE(before.size(), 2);
+    }
+
+    // Each clip gets the first snapshot taken during it, never the next clip's.
+    void matchesSnapshotsToClips()
+    {
+        QTemporaryDir dir;
+        touch(dir, "cam/2026/12/10/Porch_00_20261210080000.mp4");
+        touch(dir, "cam/2026/12/10/Porch_00_20261210080004.jpg");
+        touch(dir, "cam/2026/12/10/Porch_00_20261210080030.mp4");
+        touch(dir, "cam/2026/12/10/Porch_00_20261210080034.jpg");
+        touch(dir, "cam/2026/12/10/Porch_00_20261210090000.mp4"); // no snapshot
+        touch(dir, "cam/2026/12/10/Porch_00_20261210093000.jpg"); // no clip
+        const auto clips = nas::clipsForDay(dir.filePath("cam"), QDate(2026, 12, 10), fakeProbe);
+        QCOMPARE(clips.size(), 3);
+        QVERIFY(clips[0].snapshot.endsWith("080004.jpg"));
+        QVERIFY(clips[1].snapshot.endsWith("080034.jpg"));
+        QVERIFY(clips[2].snapshot.isEmpty());
+    }
+
+    void listsAMonthsClips()
+    {
+        QTemporaryDir dir;
+        touch(dir, "cam/2026/12/10/Porch_00_20261210161015.mp4");
+        touch(dir, "cam/2026/12/10/Porch_00_20261210161019.jpg");
+        touch(dir, "cam/2026/12/02/Porch_00_20261202070000.mp4");
+        touch(dir, "cam/2026/11/30/Porch_00_20261130120000.mp4");
+        const auto clips = nas::clipsInMonth(dir.filePath("cam"), 2026, 12);
+        QCOMPARE(clips.size(), 2);
+        QCOMPARE(clips[0].start, QDateTime(QDate(2026, 12, 2), QTime(7, 0)));
+        QVERIFY(clips[0].snapshot.isEmpty());
+        QCOMPARE(clips[1].start, QDateTime(QDate(2026, 12, 10), QTime(16, 10, 15)));
+        QVERIFY(clips[1].snapshot.endsWith("161019.jpg"));
+        QCOMPARE(clips[1].duration, 0.0);
     }
 
     void unreadableLengthFallsBack()

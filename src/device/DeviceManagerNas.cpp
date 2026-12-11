@@ -5,9 +5,18 @@
 #include "core/NasLibrary.h"
 
 #include <QFileInfo>
+#include <QUrl>
 #include <QtConcurrent/QtConcurrent>
 
 namespace rl {
+
+namespace {
+// Snapshots go to QML as file URLs, so paths with spaces or '#' load.
+QString snapshotUrl(const QString &path)
+{
+    return path.isEmpty() ? QString() : QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+}
+} // namespace
 
 void DeviceManager::searchNasRecordings(int row, const QString &root, int year, int month,
                                         int day)
@@ -39,6 +48,7 @@ void DeviceManager::searchNasRecordings(int row, const QString &root, int year, 
                     {QStringLiteral("name"), QFileInfo(c.path).fileName()},
                     {QStringLiteral("file"), c.path},
                     {QStringLiteral("fileStart"), from},
+                    {QStringLiteral("snapshot"), snapshotUrl(c.snapshot)},
                 });
             }
             qCInfo(lcCore).noquote() << "nas:" << segments.size() << "clips for" << camera
@@ -67,6 +77,28 @@ void DeviceManager::searchNasRecordingDays(int row, const QString &root, int yea
             days.append(d);
         QMetaObject::invokeMethod(
             this, [this, row, year, month, days] { emit recordingDaysFound(row, year, month, days); },
+            Qt::QueuedConnection);
+    }));
+}
+
+void DeviceManager::searchNasMonthClips(int row, const QString &root, int year, int month)
+{
+    const QString camera = nameAt(row);
+    if (camera.isEmpty())
+        return;
+    m_pending.addFuture(QtConcurrent::run([this, row, root, year, month, camera] {
+        QVariantList clips;
+        for (const nas::Clip &c : nas::clipsInMonth(nas::cameraFolder(root, camera), year, month)) {
+            clips.append(QVariantMap{
+                {QStringLiteral("file"), c.path},
+                {QStringLiteral("snapshot"), snapshotUrl(c.snapshot)},
+                {QStringLiteral("day"), c.start.date().day()},
+                {QStringLiteral("start"), QTime(0, 0).secsTo(c.start.time())},
+            });
+        }
+        QMetaObject::invokeMethod(
+            this,
+            [this, row, year, month, clips] { emit nasMonthClipsFound(row, year, month, clips); },
             Qt::QueuedConnection);
     }));
 }

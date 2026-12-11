@@ -340,6 +340,47 @@ Rectangle {
     }
     HoverHandler { id: hover }
 
+    // Snapshot of the recording under the pointer (NAS clips carry one), so
+    // you can see what a clip holds before clicking it. A popup, because the
+    // timeline clips its children and the picture sits above it.
+    readonly property string hoverSnapshot:
+        hoverSegment && hoverSegment.snapshot && !track.pressed && !selecting
+            ? hoverSegment.snapshot : ""
+    Popup {
+        id: preview
+        readonly property real pictureWidth: 240
+        visible: root.hoverSnapshot !== "" && previewImage.status !== Image.Error
+        x: Math.min(Math.max(0, hoverTip.pointerX - width / 2), root.width - width)
+        y: -height - 6
+        padding: 3
+        closePolicy: Popup.NoAutoClose
+        focus: false
+        background: Rectangle {
+            color: Theme.surfaceAlt
+            border.color: Theme.border
+            radius: 4
+        }
+        contentItem: Column {
+            spacing: 2
+            Image {
+                id: previewImage
+                width: preview.pictureWidth
+                height: implicitWidth > 0 ? width * implicitHeight / implicitWidth : width * 0.75
+                source: root.hoverSnapshot
+                sourceSize.width: preview.pictureWidth * 2
+                asynchronous: true
+                cache: true
+                fillMode: Image.PreserveAspectFit
+            }
+            Text {
+                text: root.hoverSegment ? "▶ " + root.fullClock(root.hoverSegment.start) : ""
+                color: Theme.text
+                font.pixelSize: 11
+                leftPadding: 2
+            }
+        }
+    }
+
     MouseArea {
         id: track
         anchors.fill: parent
