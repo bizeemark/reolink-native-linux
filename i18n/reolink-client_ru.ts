@@ -450,8 +450,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="575"/>
-        <source>Saved in Reolink Client on this computer. Doesn&apos;t change any camera or NVR.</source>
-        <translation>Сохраняется в Reolink Client на этом компьютере. Не меняет настройки камер и NVR.</translation>
+        <source>Saved in Vantise on this computer. Doesn&apos;t change any camera or NVR.</source>
+        <translation>Сохраняется в Vantise на этом компьютере. Не меняет настройки камер и NVR.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="577"/>
@@ -545,8 +545,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="695"/>
-        <source>Reolink Client uses HTTPS for PTZ, audio and several settings on this device.</source>
-        <translation>Reolink Client использует HTTPS для PTZ, звука и ряда настроек на этом устройстве.</translation>
+        <source>Vantise uses HTTPS for PTZ, audio and several settings on this device.</source>
+        <translation>Vantise использует HTTPS для PTZ, звука и ряда настроек на этом устройстве.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="697"/>
@@ -585,8 +585,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1041"/>
-        <source>Turns the picture clockwise in Reolink Client only: live view, playback, recordings and exports. The camera isn&apos;t changed.</source>
-        <translation>Поворачивает изображение по часовой стрелке только в Reolink Client (просмотр, архив, запись и экспорт). Настройки самой камеры не меняются.</translation>
+        <source>Turns the picture clockwise in Vantise only: live view, playback, recordings and exports. The camera isn&apos;t changed.</source>
+        <translation>Поворачивает изображение по часовой стрелке только в Vantise (просмотр, архив, запись и экспорт). Настройки самой камеры не меняются.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1052"/>
@@ -897,8 +897,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1359"/>
-        <source>Turning detection types on or off needs Reolink Client to connect through the device&apos;s web interface (HTTPS). Make sure HTTPS is on in Network → Services, then remove the device and add it again. Sensitivity can be changed either way.</source>
-        <translation>Для включения или отключения типов детекции Reolink Client должен подключаться через веб-интерфейс устройства (HTTPS). Убедитесь, что HTTPS включён в разделе «Сеть → Службы», затем удалите устройство и добавьте его заново. Чувствительность можно менять при любом типе подключения.</translation>
+        <source>Turning detection types on or off needs Vantise to connect through the device&apos;s web interface (HTTPS). Make sure HTTPS is on in Network → Services, then remove the device and add it again. Sensitivity can be changed either way.</source>
+        <translation>Для включения или отключения типов детекции Vantise должен подключаться через веб-интерфейс устройства (HTTPS). Убедитесь, что HTTPS включён в разделе «Сеть → Службы», затем удалите устройство и добавьте его заново. Чувствительность можно менять при любом типе подключения.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1364"/>
@@ -977,14 +977,14 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1431"/>
-        <source>Ways other apps can reach this device. Reolink Client needs HTTPS and RTSP for PTZ, audio and the live grid.</source>
-        <translation>Способы подключения других приложений к устройству. Для работы PTZ, звука и сетки камер Reolink Client требуются HTTPS и RTSP.</translation>
+        <source>Ways other apps can reach this device. Vantise needs HTTPS and RTSP for PTZ, audio and the live grid.</source>
+        <translation>Способы подключения других приложений к устройству. Для работы PTZ, звука и сетки камер Vantise требуются HTTPS и RTSP.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1434"/>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1447"/>
-        <source>Port %1 · Reolink Client connects through this</source>
-        <translation>Порт %1 · через него подключается Reolink Client</translation>
+        <source>Port %1 · Vantise connects through this</source>
+        <translation>Порт %1 · через него подключается Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1435"/>
@@ -1023,8 +1023,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1465"/>
-        <source>Use HTTPS in Reolink Client</source>
-        <translation>Использовать HTTPS в Reolink Client</translation>
+        <source>Use HTTPS in Vantise</source>
+        <translation>Использовать HTTPS в Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1466"/>
@@ -1138,8 +1138,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1563"/>
-        <source> · the account Reolink Client uses</source>
-        <translation> · учётная запись, используемая Reolink Client</translation>
+        <source> · the account Vantise uses</source>
+        <translation> · учётная запись, используемая Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1564"/>
@@ -1279,8 +1279,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1697"/>
-        <source>Reolink Client stays in the system tray and keeps showing event notifications. To quit, choose Quit in its tray menu.</source>
-        <translation>Reolink Client остаётся в системном трее и продолжает показывать уведомления о событиях. Чтобы выйти, выберите «Выход» в меню его значка.</translation>
+        <source>Vantise stays in the system tray and keeps showing event notifications. To quit, choose Quit in its tray menu.</source>
+        <translation>Vantise остаётся в системном трее и продолжает показывать уведомления о событиях. Чтобы выйти, выберите «Выход» в меню его значка.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1702"/>
@@ -1309,8 +1309,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1682"/>
-        <source>Applies when Reolink Client restarts.</source>
-        <translation>Применяется после перезапуска Reolink Client.</translation>
+        <source>Applies when Vantise restarts.</source>
+        <translation>Применяется после перезапуска Vantise.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1684"/>
@@ -1340,8 +1340,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1715"/>
-        <source>What Reolink Client has been doing, for a bug report. Passwords are removed.</source>
-        <translation>Что делал Reolink Client — для отчёта об ошибке. Пароли удаляются.</translation>
+        <source>What Vantise has been doing, for a bug report. Passwords are removed.</source>
+        <translation>Что делал Vantise — для отчёта об ошибке. Пароли удаляются.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1716"/>
@@ -1390,8 +1390,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1732"/>
-        <source>Reolink Client %1</source>
-        <translation>Reolink Client %1</translation>
+        <source>Vantise %1</source>
+        <translation>Vantise %1</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/pages/DeviceSettingsPage.qml" line="1416"/>
@@ -1895,8 +1895,8 @@
     <name>LogWindow</name>
     <message>
         <location filename="../src/ui/qml/components/LogWindow.qml" line="19"/>
-        <source>Log — Reolink Client</source>
-        <translation>Журнал — Reolink Client</translation>
+        <source>Log — Vantise</source>
+        <translation>Журнал — Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/components/LogWindow.qml" line="61"/>
@@ -1953,8 +1953,8 @@
     <name>Main</name>
     <message>
         <location filename="../src/ui/qml/Main.qml" line="12"/>
-        <source>Reolink Client</source>
-        <translation>Reolink Client</translation>
+        <source>Vantise</source>
+        <translation>Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/Main.qml" line="109"/>
@@ -2178,13 +2178,13 @@
     </message>
     <message>
         <location filename="../src/ui/qml/Main.qml" line="463"/>
-        <source>Restart Reolink Client, then right-click each device and choose Update credentials… to save its password again.</source>
-        <translation>Перезапустите Reolink Client, затем нажмите правой кнопкой на каждое устройство и выберите «Учётные данные…», чтобы заново сохранить пароль.</translation>
+        <source>Restart Vantise, then right-click each device and choose Update credentials… to save its password again.</source>
+        <translation>Перезапустите Vantise, затем нажмите правой кнопкой на каждое устройство и выберите «Учётные данные…», чтобы заново сохранить пароль.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/Main.qml" line="469"/>
-        <source>Reolink Client stores device passwords in your system keyring, and the keyring isn&apos;t working (%1). Devices work for now, but you&apos;ll have to enter their passwords again after a restart.</source>
-        <translation>Reolink Client хранит пароли устройств в системной связке ключей, но она сейчас недоступна (%1). Устройства пока работают, однако после перезапуска программы пароли придётся ввести заново.</translation>
+        <source>Vantise stores device passwords in your system keyring, and the keyring isn&apos;t working (%1). Devices work for now, but you&apos;ll have to enter their passwords again after a restart.</source>
+        <translation>Vantise хранит пароли устройств в системной связке ключей, но она сейчас недоступна (%1). Устройства пока работают, однако после перезапуска программы пароли придётся ввести заново.</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/Main.qml" line="473"/>
@@ -2227,8 +2227,8 @@
     <name>NavBar</name>
     <message>
         <location filename="../src/ui/qml/components/NavBar.qml" line="22"/>
-        <source>Reolink Client</source>
-        <translation>Reolink Client</translation>
+        <source>Vantise</source>
+        <translation>Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/components/NavBar.qml" line="40"/>
@@ -3478,8 +3478,8 @@ Click + to add one.</source>
     <name>rl::TrayIcon</name>
     <message>
         <location filename="../src/ui/TrayIcon.cpp" line="29"/>
-        <source>Open Reolink Client</source>
-        <translation>Открыть Reolink Client</translation>
+        <source>Open Vantise</source>
+        <translation>Открыть Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/TrayIcon.cpp" line="33"/>
@@ -3504,13 +3504,13 @@ Click + to add one.</source>
     <message>
         <location filename="../src/ui/TrayIcon.cpp" line="62"/>
         <location filename="../src/ui/TrayIcon.cpp" line="110"/>
-        <source>Reolink Client</source>
-        <translation>Reolink Client</translation>
+        <source>Vantise</source>
+        <translation>Vantise</translation>
     </message>
     <message>
         <location filename="../src/ui/TrayIcon.cpp" line="91"/>
-        <source>Reolink Client is still running</source>
-        <translation>Reolink Client продолжает работать</translation>
+        <source>Vantise is still running</source>
+        <translation>Vantise продолжает работать</translation>
     </message>
     <message>
         <location filename="../src/ui/TrayIcon.cpp" line="92"/>
@@ -3519,11 +3519,11 @@ Click + to add one.</source>
     </message>
     <message numerus="yes">
         <location filename="../src/ui/TrayIcon.cpp" line="109"/>
-        <source>Reolink Client — %n new event(s)</source>
+        <source>Vantise — %n new event(s)</source>
         <translation>
-            <numerusform>Reolink Client — %n новое событие</numerusform>
-            <numerusform>Reolink Client — %n новых события</numerusform>
-            <numerusform>Reolink Client — %n новых событий</numerusform>
+            <numerusform>Vantise — %n новое событие</numerusform>
+            <numerusform>Vantise — %n новых события</numerusform>
+            <numerusform>Vantise — %n новых событий</numerusform>
         </translation>
     </message>
 </context>

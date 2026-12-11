@@ -16,7 +16,7 @@ Window {
     minimumWidth: 480
     minimumHeight: 240
     color: Theme.window
-    title: qsTr("Log — Reolink Client")
+    title: qsTr("Log — Vantise")
 
     property string status: ""
 

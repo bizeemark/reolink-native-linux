@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Reolink Linux Client
-GenericName=NVR Client
-Comment=Native Linux client for Reolink cameras and NVRs
-Exec=reolink-client
-Icon=io.github.todesengelx.ReolinkLinux
+Name=Vantise
+GenericName=Camera Viewer
+Comment=Live view and playback for Reolink cameras and NVRs
+Exec=vantise
+Icon=io.github.bizeemark.Vantise
 Terminal=false
 Categories=AudioVideo;Video;Player;
 Keywords=camera;nvr;surveillance;reolink;rtsp;security;

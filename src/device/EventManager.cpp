@@ -249,7 +249,7 @@ void EventManager::onDetection(qint64 hostId, int channel, const QString &type,
         else if (type == QLatin1String("visitor")) what = tr("Visitor at the door");
         else                                        what = tr("Motion detected");
         m_notifier.notify(camera.isEmpty() ? tr("Camera") : camera, what,
-                          QStringLiteral("io.github.todesengelx.ReolinkLinux"),
+                          QStringLiteral("io.github.bizeemark.Vantise"),
                           hostId, channel, rec.timestamp);
     } else {
         qCInfo(lcCore).noquote() << "event:" << type << "on" << camera << "- no pop-up ("
@@ -357,7 +357,7 @@ void EventManager::onConnectivity(qint64 hostId, int channel, const QString &nam
     if (m_popupsEnabled)
         m_notifier.notify(name.isEmpty() ? tr("Device") : name,
                           online ? tr("Back online") : tr("Went offline \u26a0"),
-                          QStringLiteral("io.github.todesengelx.ReolinkLinux"),
+                          QStringLiteral("io.github.bizeemark.Vantise"),
                           hostId, rec.channel, rec.timestamp);
 
     if (m_all.size() > kMaxEvents) {

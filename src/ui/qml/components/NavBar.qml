@@ -19,7 +19,7 @@ Rectangle {
         spacing: Theme.spacing
 
         Text {
-            text: qsTr("Reolink Client")
+            text: qsTr("Vantise")
             color: Theme.accent
             font.pixelSize: 16
             font.bold: true

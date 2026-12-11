@@ -13,7 +13,7 @@ APPDIR="$ROOT/AppDir"
 command -v linuxdeploy >/dev/null || { echo "linuxdeploy not found on PATH" >&2; exit 1; }
 
 # Configure + build Release if needed.
-if [ ! -x "$BUILD/reolink-client" ]; then
+if [ ! -x "$BUILD/vantise" ]; then
     cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
     cmake --build "$BUILD" -j"$(nproc)"
 fi
@@ -23,8 +23,8 @@ DESTDIR="$APPDIR" cmake --install "$BUILD"
 
 export QML_SOURCES_PATHS="$ROOT/src/ui/qml"
 linuxdeploy --appdir "$APPDIR" \
-    --desktop-file "$ROOT/packaging/io.github.todesengelx.ReolinkLinux.desktop" \
-    --icon-file "$ROOT/packaging/io.github.todesengelx.ReolinkLinux.svg" \
+    --desktop-file "$ROOT/packaging/io.github.bizeemark.Vantise.desktop" \
+    --icon-file "$ROOT/packaging/io.github.bizeemark.Vantise.svg" \
     --plugin qt \
     --output appimage
 

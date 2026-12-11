@@ -2,9 +2,9 @@
 pkgname=reolink-native-linux
 pkgver=0.3.6
 pkgrel=1
-pkgdesc="Native Linux desktop client for Reolink cameras and NVRs (Qt6, no Wine/Electron)"
+pkgdesc="Vantise: native Linux desktop client for Reolink cameras and NVRs (Qt6, no Wine/Electron)"
 arch=('x86_64')
-url="https://github.com/TodesengelX/reolink-native-linux"
+url="https://github.com/bizeemark/reolink-native-linux"
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'qt6-multimedia' 'ffmpeg' 'curl' 'libsecret' 'sqlite')
 makedepends=('cmake' 'qt6-shadertools' 'qt6-tools')

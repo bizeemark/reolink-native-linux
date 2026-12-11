@@ -1,12 +1,16 @@
 <p align="center">
-  <img src="packaging/io.github.todesengelx.ReolinkLinux.svg" width="104" alt="">
+  <img src="packaging/io.github.bizeemark.Vantise.svg" width="104" alt="">
 </p>
 
-<h1 align="center">Reolink Native Linux Client</h1>
+<h1 align="center">Vantise</h1>
 
 <p align="center">
-  A native Linux desktop client for Reolink cameras and NVRs.<br>
+  A native Linux desktop client for Reolink cameras and NVRs, with playback of the clips they save to a NAS.<br>
   Live view, synced playback, PTZ, events and device settings. C++ and Qt 6: no Wine, no Electron.
+</p>
+
+<p align="center">
+  Based on <a href="https://github.com/TodesengelX/reolink-native-linux">reolink-native-linux</a> by TodesengelX.
 </p>
 
 <p align="center">
@@ -56,8 +60,8 @@ Grab the [latest release](../../releases/latest), and see the [changelog](CHANGE
 Grab the latest `.AppImage` from the [**Releases**](../../releases) page, then:
 
 ```sh
-chmod +x reolink-native-linux-x86_64.AppImage
-./reolink-native-linux-x86_64.AppImage
+chmod +x vantise-x86_64.AppImage
+./vantise-x86_64.AppImage
 ```
 
 The AppImage needs a 2024-or-newer distribution (glibc 2.38 or later): Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora 39 or newer. On older ones, such as Ubuntu 22.04, Mint 21 or Debian 12, it stops with `GLIBC_2.38 not found`; use the Flatpak instead.
@@ -67,18 +71,16 @@ The AppImage needs a 2024-or-newer distribution (glibc 2.38 or later): Ubuntu 24
 Download the `.flatpak` bundle from [Releases](../../releases) and:
 
 ```sh
-flatpak install --user ./reolink-native-linux.flatpak
-flatpak run io.github.todesengelx.ReolinkLinux
+flatpak install --user ./vantise.flatpak
+flatpak run io.github.bizeemark.Vantise
 ```
-
-*(A Flathub listing — `flatpak install flathub io.github.todesengelx.ReolinkLinux` — is planned.)*
 
 ### Arch Linux
 
 Not on the AUR yet — build from the repo's PKGBUILD:
 
 ```sh
-git clone https://github.com/TodesengelX/reolink-native-linux.git
+git clone https://github.com/bizeemark/reolink-native-linux.git
 cd reolink-native-linux/packaging/aur && makepkg -si
 ```
 
@@ -87,7 +89,7 @@ cd reolink-native-linux/packaging/aur && makepkg -si
 ```sh
 cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-./build/reolink-client
+./build/vantise
 ```
 
 Requires Qt 6.5+ (base / declarative / multimedia / shadertools / tools), FFmpeg dev headers, libcurl, libsecret, and sqlite. Run the tests with `ctest --test-dir build`.

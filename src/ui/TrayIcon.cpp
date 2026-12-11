@@ -23,10 +23,10 @@ TrayIcon::TrayIcon(QObject *parent) : QObject(parent)
 
     QIcon icon;
     for (const int size : {16, 24, 32, 48, 64, 128})
-        icon.addFile(QStringLiteral(":/icons/reolink-%1.png").arg(size), QSize(size, size));
+        icon.addFile(QStringLiteral(":/icons/vantise-%1.png").arg(size), QSize(size, size));
 
     m_menu = new QMenu();
-    QAction *open = m_menu->addAction(tr("Open Reolink Client"));
+    QAction *open = m_menu->addAction(tr("Open Vantise"));
     connect(open, &QAction::triggered, this, &TrayIcon::openRequested);
     m_menu->addSeparator();
 
@@ -59,7 +59,7 @@ TrayIcon::TrayIcon(QObject *parent) : QObject(parent)
 
     m_tray = new QSystemTrayIcon(icon, this);
     m_tray->setContextMenu(m_menu);
-    m_tray->setToolTip(tr("Reolink Client"));
+    m_tray->setToolTip(tr("Vantise"));
     connect(m_tray, &QSystemTrayIcon::activated, this, [this](auto reason) {
         if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
             emit openRequested();
@@ -88,7 +88,7 @@ void TrayIcon::noteHiddenToTray()
     if (!m_tray || settings.value(key, false).toBool())
         return;
     settings.setValue(key, true);
-    m_tray->showMessage(tr("Reolink Client is still running"),
+    m_tray->showMessage(tr("Vantise is still running"),
                         tr("It keeps watching your cameras in the system tray. To quit, choose Quit "
                            "in its tray menu, or turn off \"Keep running when closed\" in "
                            "Settings → This computer → General."),
@@ -106,14 +106,14 @@ void TrayIcon::setPopupsChecked(bool on)
 void TrayIcon::setUnread(int unread)
 {
     if (m_tray)
-        m_tray->setToolTip(unread > 0 ? tr("Reolink Client — %n new event(s)", nullptr, unread)
-                                      : tr("Reolink Client"));
+        m_tray->setToolTip(unread > 0 ? tr("Vantise — %n new event(s)", nullptr, unread)
+                                      : tr("Vantise"));
 }
 
 QString TrayIcon::autostartFile() const
 {
     return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
-           + QStringLiteral("/autostart/io.github.todesengelx.ReolinkLinux.desktop");
+           + QStringLiteral("/autostart/io.github.bizeemark.Vantise.desktop");
 }
 
 QString TrayIcon::launchCommand() const
@@ -142,9 +142,9 @@ void TrayIcon::setStartOnLogin(bool on)
         return;
     f.write(QStringLiteral("[Desktop Entry]\n"
                            "Type=Application\n"
-                           "Name=Reolink Linux Client\n"
+                           "Name=Vantise\n"
                            "Exec=%1 --start-hidden\n"
-                           "Icon=io.github.todesengelx.ReolinkLinux\n"
+                           "Icon=io.github.bizeemark.Vantise\n"
                            "Comment=Camera monitoring starts with your session\n"
                            "X-KDE-autostart-after=panel\n")
                 .arg(launchCommand())

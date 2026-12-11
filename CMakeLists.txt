@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(reolink-client
+project(vantise
     VERSION 0.3.6
-    DESCRIPTION "Native Linux client for Reolink cameras and NVRs"
+    DESCRIPTION "Vantise: live view and playback for Reolink cameras and NVRs"
     LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -58,7 +58,7 @@ target_link_libraries(reolink_core PUBLIC
 # ---------------------------------------------------------------------------
 # Application
 # ---------------------------------------------------------------------------
-qt_add_executable(reolink-client src/main.cpp src/ui/TrayIcon.h src/ui/TrayIcon.cpp
+qt_add_executable(vantise src/main.cpp src/ui/TrayIcon.h src/ui/TrayIcon.cpp
     src/ui/AppControl.h src/ui/AppControl.cpp)
 
 set(APP_QML_FILES
@@ -107,7 +107,7 @@ endforeach()
 set_source_files_properties(src/ui/qml/Theme.qml src/ui/qml/NasClips.qml
                             PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
-qt_add_qml_module(reolink-client
+qt_add_qml_module(vantise
     URI ReolinkApp
     VERSION 1.0
     QML_FILES ${APP_QML_FILES}
@@ -115,55 +115,55 @@ qt_add_qml_module(reolink-client
 
 # Fisheye dewarp shader → compiled .qsb, exposed under the module's qml resource
 # path so FisheyeView can reference it as qrc:/qt/qml/ReolinkApp/shaders/...
-qt_add_shaders(reolink-client "reolink_shaders"
+qt_add_shaders(vantise "reolink_shaders"
     PREFIX "/qt/qml/ReolinkApp"
     FILES src/ui/shaders/dewarp.frag
     OUTPUTS shaders/dewarp.frag.qsb
 )
 
 # App-icon PNGs, embedded so main.cpp can set the window/taskbar icon from
-# :/icons/reolink-<size>.png without depending on an installed theme or the
+# :/icons/vantise-<size>.png without depending on an installed theme or the
 # Qt SVG plugin. BASE strips the path so the alias is just the file name.
-qt_add_resources(reolink-client "app_icons"
+qt_add_resources(vantise "app_icons"
     PREFIX "/icons"
     BASE "packaging/icons"
     FILES
-        packaging/icons/reolink-16.png
-        packaging/icons/reolink-24.png
-        packaging/icons/reolink-32.png
-        packaging/icons/reolink-48.png
-        packaging/icons/reolink-64.png
-        packaging/icons/reolink-128.png
-        packaging/icons/reolink-256.png
+        packaging/icons/vantise-16.png
+        packaging/icons/vantise-24.png
+        packaging/icons/vantise-32.png
+        packaging/icons/vantise-48.png
+        packaging/icons/vantise-64.png
+        packaging/icons/vantise-128.png
+        packaging/icons/vantise-256.png
 )
 # Toolbar icons (Material Symbols Rounded, Apache-2.0; see src/ui/icons/README.md),
 # white PNGs at 1x/2x/3x tinted at runtime: :/icons/ui/<name>.png.
 file(GLOB UI_ICON_PNGS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "src/ui/icons/*.png")
-qt_add_resources(reolink-client "ui_icons"
+qt_add_resources(vantise "ui_icons"
     PREFIX "/icons/ui"
     BASE "src/ui/icons"
     FILES ${UI_ICON_PNGS}
 )
 
-target_link_libraries(reolink-client PRIVATE reolink_core Qt6::QuickControls2 Qt6::Widgets)
+target_link_libraries(vantise PRIVATE reolink_core Qt6::QuickControls2 Qt6::Widgets)
 
-qt_add_translations(reolink-client
+qt_add_translations(vantise
     TS_FILES i18n/reolink-client_en.ts i18n/reolink-client_es.ts i18n/reolink-client_de.ts i18n/reolink-client_ru.ts
     LUPDATE_OPTIONS -no-obsolete)
 
-install(TARGETS reolink-client RUNTIME DESTINATION bin)
-install(FILES packaging/io.github.todesengelx.ReolinkLinux.desktop
+install(TARGETS vantise RUNTIME DESTINATION bin)
+install(FILES packaging/io.github.bizeemark.Vantise.desktop
         DESTINATION share/applications)
-install(FILES packaging/io.github.todesengelx.ReolinkLinux.metainfo.xml
+install(FILES packaging/io.github.bizeemark.Vantise.metainfo.xml
         DESTINATION share/metainfo)
-install(FILES packaging/io.github.todesengelx.ReolinkLinux.svg
+install(FILES packaging/io.github.bizeemark.Vantise.svg
         DESTINATION share/icons/hicolor/scalable/apps)
 # Rasterized icon sizes for the hicolor theme (desktop menus, dock, tray) —
 # installed under the theme's app-id name so the .desktop Icon= key resolves.
 foreach(sz 16 24 32 48 64 128 256 512)
-    install(FILES packaging/icons/reolink-${sz}.png
+    install(FILES packaging/icons/vantise-${sz}.png
             DESTINATION share/icons/hicolor/${sz}x${sz}/apps
-            RENAME io.github.todesengelx.ReolinkLinux.png)
+            RENAME io.github.bizeemark.Vantise.png)
 endforeach()
 
 # ---------------------------------------------------------------------------

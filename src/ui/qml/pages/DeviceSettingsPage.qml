@@ -9,7 +9,7 @@ import ReolinkApp.Core
 // Settings, split by what a change affects:
 //   Camera         the camera picked at the top of the rail (image, video, …)
 //   NVR            the selected camera's NVR, shared by all its cameras
-//   This computer  Reolink Client itself; changes no device
+//   This computer  Vantise itself; changes no device
 // A standalone camera has no NVR group: its device-wide sections sit under
 // Camera. Each section loads its Get* commands (HTTP) and/or native Baichuan
 // configs when shown; every control saves on change.
@@ -571,7 +571,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: page.effectiveScope === "app"
-                                  ? qsTr("Saved in Reolink Client on this computer. Doesn't change any camera or NVR.")
+                                  ? qsTr("Saved in Vantise on this computer. Doesn't change any camera or NVR.")
                                   : page.effectiveScope === "nvr"
                                   ? ((page.host.channelCount || 0) === 1 ? qsTr("Changes apply to the NVR and its camera.")
                                                      : qsTr("Changes apply to the NVR and all %1 of its cameras.").arg(page.host.channelCount || 0))
@@ -691,7 +691,7 @@ Item {
         confirmDialog.title = qsTr("Turn off %1?").arg(label);
         confirmDialog.message = service === "rtsp"
             ? qsTr("The live grid and live audio use RTSP. Without it, cameras on this NVR show only in HD.")
-            : qsTr("Reolink Client uses HTTPS for PTZ, audio and several settings on this device.");
+            : qsTr("Vantise uses HTTPS for PTZ, audio and several settings on this device.");
         confirmDialog.detail = "";
         confirmDialog.confirmLabel = qsTr("Turn off");
         confirmDialog.payload = { action: "port", service: service, enable: false };
@@ -1032,12 +1032,12 @@ Item {
             }
             SettingsCard {
                 title: qsTr("Orientation")
-                // Reolink Client's own view rotation (also on the sidebar's
+                // Vantise's own view rotation (also on the sidebar's
                 // right-click menu). Stored on this computer, never on the camera.
                 SettingsItem {
                     label: qsTr("Rotation")
                     tag: qsTr("This computer")
-                    hint: qsTr("Turns the picture clockwise in Reolink Client only: live view, playback, recordings and exports. The camera isn't changed.")
+                    hint: qsTr("Turns the picture clockwise in Vantise only: live view, playback, recordings and exports. The camera isn't changed.")
                     Repeater {
                         model: [0, 90, 180, 270]
                         Rectangle {
@@ -1355,7 +1355,7 @@ Item {
                 readonly property bool aiWeb: Devices.transportAt(page.deviceRow) !== "baichuan"
                 description: aiWeb
                     ? qsTr("Recognises what moved, for markers in Playback and filtered alerts.")
-                    : qsTr("Turning detection types on or off needs Reolink Client to connect through the device's web interface (HTTPS). Make sure HTTPS is on in Network → Services, then remove the device and add it again. Sensitivity can be changed either way.")
+                    : qsTr("Turning detection types on or off needs Vantise to connect through the device's web interface (HTTPS). Make sure HTTPS is on in Network → Services, then remove the device and add it again. Sensitivity can be changed either way.")
                 SwitchRow { label: qsTr("People"); enabledCtl: page.isAdmin; visible: smartCard.aiWeb
                     checked: page.val("GetAiCfg","AiDetectType","people") === 1
                     onCommit: (v) => Devices.applySetting(page.deviceRow, "SetAiCfg",
@@ -1427,10 +1427,10 @@ Item {
                 title: qsTr("Services")
                 description: !page.portsReady ? qsTr("Loading…")
                     : Object.keys(page.ports).length === 0 ? qsTr("The device didn't send its service settings. Try again in a moment.")
-                    : qsTr("Ways other apps can reach this device. Reolink Client needs HTTPS and RTSP for PTZ, audio and the live grid.")
+                    : qsTr("Ways other apps can reach this device. Vantise needs HTTPS and RTSP for PTZ, audio and the live grid.")
                 SwitchRow { visible: page.portsReady && page.ports.https !== undefined
                     label: qsTr("HTTPS")
-                    hint: net.inUse("https") ? qsTr("Port %1 · Reolink Client connects through this").arg(net.portOf("https"))
+                    hint: net.inUse("https") ? qsTr("Port %1 · Vantise connects through this").arg(net.portOf("https"))
                                                               : qsTr("Port %1 · secure web access, PTZ and audio").arg(net.portOf("https"))
                     enabledCtl: page.isAdmin && !net.inUse("https")
                     checked: net.onOf("https")
@@ -1443,7 +1443,7 @@ Item {
                     onCommit: (v) => v ? Devices.setPortEnabled(page.deviceRow, "rtsp", true) : page.confirmPortOff("rtsp", "RTSP") }
                 SwitchRow { visible: page.portsReady && page.ports.http !== undefined
                     label: qsTr("HTTP")
-                    hint: net.inUse("http") ? qsTr("Port %1 · Reolink Client connects through this").arg(net.portOf("http"))
+                    hint: net.inUse("http") ? qsTr("Port %1 · Vantise connects through this").arg(net.portOf("http"))
                                                              : qsTr("Port %1 · unencrypted web access").arg(net.portOf("http"))
                     enabledCtl: page.isAdmin && !net.inUse("http")
                     checked: net.onOf("http")
@@ -1461,7 +1461,7 @@ Item {
                     checked: net.onOf("rtmp")
                     onCommit: (v) => Devices.setPortEnabled(page.deviceRow, "rtmp", v) }
                 InfoRow { visible: page.host.transport === "baichuan" && net.onOf("https")
-                    label: qsTr("Use HTTPS in Reolink Client")
+                    label: qsTr("Use HTTPS in Vantise")
                     hint: qsTr("This device was added without HTTPS. Right-click it in the sidebar, remove it and add it again to turn on PTZ and audio.")
                     hintIsWarning: true }
             }
@@ -1559,7 +1559,7 @@ Item {
                         property bool confirming: false
                         label: modelData.userName || "—"
                         hint: (modelData.level === "admin" ? qsTr("Administrator") : qsTr("Viewer"))
-                              + (modelData.userName === page.camera.username ? qsTr(" · the account Reolink Client uses") : "")
+                              + (modelData.userName === page.camera.username ? qsTr(" · the account Vantise uses") : "")
                         ActionButton { text: qsTr("Change password…"); enabled: page.isAdmin
                                        onClicked: page.openUserDialog("password", userRow.modelData.userName) }
                         ActionButton {
@@ -1678,7 +1678,7 @@ Item {
                 title: qsTr("Language")
                 // Each language in its own words, so it can be found from any other.
                 EnumRow { label: qsTr("Interface language")
-                    hint: qsTr("Applies when Reolink Client restarts.")
+                    hint: qsTr("Applies when Vantise restarts.")
                     options: ["", "en", "de", "es", "ru"]
                     labels: [qsTr("System default"), "English", "Deutsch", "Español", "Русский"]
                     value: App.language
@@ -1693,7 +1693,7 @@ Item {
                 // Also in the tray menu, which is easy to miss on GNOME (#59).
                 visible: Tray.available
                 SwitchRow { label: qsTr("Keep running when closed")
-                    hint: qsTr("Reolink Client stays in the system tray and keeps showing event notifications. To quit, choose Quit in its tray menu.")
+                    hint: qsTr("Vantise stays in the system tray and keeps showing event notifications. To quit, choose Quit in its tray menu.")
                     checked: Tray.closeToTray
                     onCommit: (v) => Tray.closeToTray = v }
             }
@@ -1711,7 +1711,7 @@ Item {
             }
             SettingsCard {
                 title: qsTr("Troubleshooting")
-                description: qsTr("What Reolink Client has been doing, for a bug report. Passwords are removed.")
+                description: qsTr("What Vantise has been doing, for a bug report. Passwords are removed.")
                 ActionRow { label: qsTr("Log")
                     hint: qsTr("The latest lines, updating as they come in.")
                     button: qsTr("Show log")
@@ -1728,7 +1728,7 @@ Item {
             }
             SettingsCard {
                 title: qsTr("About")
-                InfoRow { label: qsTr("Version"); value: qsTr("Reolink Client %1").arg(Qt.application.version) }
+                InfoRow { label: qsTr("Version"); value: qsTr("Vantise %1").arg(Qt.application.version) }
             }
         }
     }

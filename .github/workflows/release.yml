@@ -38,7 +38,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: '1'
           QML_SOURCES_PATHS: ${{ github.workspace }}/src/ui/qml
-          OUTPUT: reolink-native-linux-x86_64.AppImage
+          OUTPUT: vantise-x86_64.AppImage
           # Bundle Qt's Wayland platform plugins too (the qt plugin ships only the
           # "best" platform = xcb by default), so the app runs natively on Wayland
           # instead of falling back to XWayland.
@@ -59,7 +59,7 @@ jobs:
             wget -q "https://github.com/linuxdeploy/$t/releases/download/continuous/$t-x86_64.AppImage" -O "/tmp/$t"
             chmod +x "/tmp/$t"
           done
-          DESKTOP=AppDir/usr/share/applications/io.github.todesengelx.ReolinkLinux.desktop
+          DESKTOP=AppDir/usr/share/applications/io.github.bizeemark.Vantise.desktop
           # Phase 1: deploy Qt into the AppDir (no packaging yet).
           /tmp/linuxdeploy --appdir AppDir --plugin qt -d "$DESKTOP"
           # linuxdeploy-plugin-qt deploys the wayland decoration + shell-integration
@@ -111,7 +111,7 @@ jobs:
           if [ "$have_libva" -eq 0 ]; then
               export LD_LIBRARY_PATH="$HERE/usr/lib/va-fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           fi
-          exec "$HERE/usr/bin/reolink-client" "$@"
+          exec "$HERE/usr/bin/vantise" "$@"
           APPRUN
           chmod +x AppDir/AppRun
           # Phase 2: package with appimagetool DIRECTLY rather than a second
@@ -124,11 +124,11 @@ jobs:
           # separately and a validator warning must not fail the release.
           wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -O /tmp/appimagetool
           chmod +x /tmp/appimagetool
-          ARCH=x86_64 /tmp/appimagetool --no-appstream AppDir reolink-native-linux-x86_64.AppImage
+          ARCH=x86_64 /tmp/appimagetool --no-appstream AppDir vantise-x86_64.AppImage
           # Verify the *shipped artifact*, not the AppDir. The AppImage is a
           # compressed squashfs, so `strings` over it proves nothing — extract.
           rm -rf squashfs-root
-          ./reolink-native-linux-x86_64.AppImage --appimage-extract >/dev/null
+          ./vantise-x86_64.AppImage --appimage-extract >/dev/null
           if ls squashfs-root/usr/lib/libva*.so* >/dev/null 2>&1; then
             echo "::error::libva is still on the search path in the AppImage"; exit 1
           fi
@@ -153,11 +153,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: reolink-native-linux.flatpak
-          manifest-path: packaging/flatpak/io.github.todesengelx.ReolinkLinux.yml
+          bundle: vantise.flatpak
+          manifest-path: packaging/flatpak/io.github.bizeemark.Vantise.yml
           cache-key: flatpak-builder-${{ github.sha }}
       - uses: actions/upload-artifact@v4
-        with: { name: flatpak, path: reolink-native-linux.flatpak }
+        with: { name: flatpak, path: vantise.flatpak }
 
   release:
     needs: [appimage, flatpak]

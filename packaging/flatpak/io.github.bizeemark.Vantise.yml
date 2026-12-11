@@ -1,6 +1,6 @@
 # Flatpak manifest. Build:
 #   flatpak-builder --user --install --force-clean build-flatpak \
-#     packaging/flatpak/io.github.todesengelx.ReolinkLinux.yml
+#     packaging/flatpak/io.github.bizeemark.Vantise.yml
 # The KDE runtime provides Qt 6 (LGPL, dynamically linked). libsecret talks to
 # the host keyring via the portal.
 #
@@ -9,11 +9,11 @@
 # openh264, and where that was missing every stream failed with "libopenh264:
 # Unable to create decoder" (issue #5). Newer runtimes fill the gap with the
 # codecs-extra extension, but that is a GPL build.
-app-id: io.github.todesengelx.ReolinkLinux
+app-id: io.github.bizeemark.Vantise
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
-command: reolink-client
+command: vantise
 finish-args:
   - --share=network
   - --share=ipc
@@ -67,7 +67,7 @@ modules:
       - /include
       - /lib/pkgconfig
       - /share
-  - name: reolink-client
+  - name: vantise
     buildsystem: cmake-ninja
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release

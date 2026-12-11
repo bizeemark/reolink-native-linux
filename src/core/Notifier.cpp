@@ -50,7 +50,7 @@ void Notifier::notify(const QString &title, const QString &body, const QString &
     QStringList actions;
     if (hostId >= 0) // "default" = clicking the notification body itself
         actions << QStringLiteral("default") << tr("View recording");
-    msg << QStringLiteral("Reolink Client")   // app_name
+    msg << QStringLiteral("Vantise")   // app_name
         << quint32(0)                          // replaces_id (0 = new bubble)
         << iconName                            // app_icon
         << title                               // summary
@@ -58,9 +58,9 @@ void Notifier::notify(const QString &title, const QString &body, const QString &
         << actions                             // actions
         << QVariantMap{                        // hints
                {QStringLiteral("desktop-entry"),
-                QStringLiteral("io.github.todesengelx.ReolinkLinux")},
+                QStringLiteral("io.github.bizeemark.Vantise")},
                {QStringLiteral("x-kde-xdgTokenAppId"),
-                QStringLiteral("io.github.todesengelx.ReolinkLinux")},
+                QStringLiteral("io.github.bizeemark.Vantise")},
            }
         << qint32(7000);                       // expire timeout (ms)
 

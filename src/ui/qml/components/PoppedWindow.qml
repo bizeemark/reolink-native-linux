@@ -20,7 +20,7 @@ Window {
     minimumHeight: 180
     visible: true
     color: Theme.paneBackground
-    title: label + " — Reolink Client"
+    title: label + " — Vantise"
 
     // Digital zoom: wheel to zoom, drag to pan when zoomed (as in a live pane).
     property real zoom: 1.0

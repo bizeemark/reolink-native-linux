@@ -59,11 +59,11 @@ int main(int argc, char *argv[])
     // Wayland compositors match the window to the installed .desktop file and
     // pull its icon (the fix for the generic fallback glyph); setWindowIcon
     // supplies the icon directly for X11 and environments without the install.
-    QGuiApplication::setDesktopFileName(QStringLiteral("io.github.todesengelx.ReolinkLinux"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("io.github.bizeemark.Vantise"));
     {
         QIcon icon;
         for (const int size : {16, 24, 32, 48, 64, 128, 256})
-            icon.addFile(QStringLiteral(":/icons/reolink-%1.png").arg(size), QSize(size, size));
+            icon.addFile(QStringLiteral(":/icons/vantise-%1.png").arg(size), QSize(size, size));
         if (!icon.isNull())
             QGuiApplication::setWindowIcon(icon);
     }
@@ -342,7 +342,7 @@ int main(int argc, char *argv[])
         syncQuitOnClose();
     });
     // The setup behind most "it won't quit" / "it quit" reports (#59, #62).
-    qCInfo(lcUi).noquote() << "Reolink Client" << QCoreApplication::applicationVersion()
+    qCInfo(lcUi).noquote() << "Vantise" << QCoreApplication::applicationVersion()
                            << "- Qt" << qVersion() << "-" << QGuiApplication::platformName()
                            << "- language" << uiLocale.name()
                            << "- tray" << (tray.available() ? "available" : "not available")
