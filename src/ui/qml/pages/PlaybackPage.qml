@@ -263,6 +263,7 @@ Item {
         property string nasFolder: ""
         property bool nasSource: false
         property alias thumbView: page.thumbView
+        property alias playSpeed: page.playSpeed
         // When a recording ends, play the next one of the day.
         property bool autoNext: true
         // The Events page lists the share's clips too.
@@ -544,6 +545,24 @@ Item {
                 if (player.state !== StreamPlayer.Stopped || !page.active
                     || page.paneCount !== 1 || page._suppressResume)
                     return;
+                // A NAS clip's file ended: on to the next clip (by start time).
+                // Before the loop guard: a short clip at speed can end before
+                // the playhead has moved, and this always moves forward.
+                if (page.nasMode && page._nasPlaying) {
+                    var ended = page._nasPlaying;
+                    page._nasPlaying = null;
+                    page.playheadSecs = Math.max(page.playheadSecs, ended.end);
+                    if (!pbStore.autoNext)
+                        return;
+                    var following = null, segs = timeline.segments;
+                    for (var i = 0; i < segs.length; i++) {
+                        var sg = segs[i];
+                        if (sg.start > ended.start + 0.5 && (!following || sg.start < following.start))
+                            following = sg;
+                    }
+                    page.playRecording(following);
+                    return;
+                }
                 // Loop guard: if we keep EOFing at the spot we just resumed
                 // from, stay stopped. (Only near it: playing an earlier
                 // recording afterwards must still be able to move on.)
@@ -552,10 +571,11 @@ Item {
                 // Where playback stopped: inside a recording (a camera's long
                 // recording spans several files, and each ends the stream),
                 // or at a recording's end. The playhead ticks once a second
-                // and trails the picture, so "the end" is its last 3 seconds.
+                // and trails the picture (by a tick of the speed), so "the end" is its
+                // last 3 seconds at 1x, more when faster.
                 var cur = page.recordingAt(page.playheadSecs);
                 var next = page.recordingAt(page.playheadSecs + 1);
-                var atEnd = !cur || cur.end - page.playheadSecs <= 3;
+                var atEnd = !cur || cur.end - page.playheadSecs <= 3 * Math.max(1, page.playSpeed);
                 // A recording right after this one (no gap) also carries on.
                 var adjoining = next && (!cur || next.start > cur.start);
                 if (atEnd && !adjoining) {
@@ -594,6 +614,8 @@ Item {
     // Move the playhead and, if a recording covers that moment, play from it.
     function playAt(sec) {
         page._suppressResume = false;
+        page._dayFresh = false;
+        page._nasPlaying = null; // playNas sets it again for the clip it opens
         page.missedEvent = null;
         page.playheadSecs = sec;
         if (page.paneCount === 4) {
@@ -647,8 +669,12 @@ Item {
     }
 
     // A NAS clip plays from its file, started at the moment's offset into it.
+    // The NAS clip being played: when its file ends, that clip is over,
+    // whatever the playhead (which trails the picture) says.
+    property var _nasPlaying: null
     function playNas(sec) {
         var clip = NasClips.clipAt(timeline.segments, sec);
+        page._nasPlaying = clip;
         if (!clip) {
             player.stop();
             return;
@@ -835,7 +861,34 @@ Item {
     }
     // Plays the previous or next recording from its start. False if none.
     function playAdjacent(dir) {
-        var sg = page.adjacentRecording(dir);
+        return page.playRecording(page.adjacentRecording(dir));
+    }
+    // The day's first (oldest) recording, or null.
+    function firstRecording() {
+        var best = null, segs = timeline.segments;
+        for (var i = 0; i < segs.length; i++)
+            if (!best || segs[i].start < best.start)
+                best = segs[i];
+        return best;
+    }
+    // A date was just picked on the calendar and nothing played since: Play
+    // starts from the day's first recording, not wherever the playhead was.
+    property bool _dayFresh: false
+    // The Play button: from a freshly picked day, its first recording (and
+    // with Auto-play next, the rest in order); inside a recording, resume
+    // there; in a gap, the next recording (or the day's first after the last).
+    function playPressed() {
+        if (!page._dayFresh && page.inRecording(page.playheadSecs)) {
+            page.playAt(page.playheadSecs);
+            return;
+        }
+        var sg = page._dayFresh ? page.firstRecording()
+                                : (page.adjacentRecording(1) || page.firstRecording());
+        if (!page.playRecording(sg))
+            page.playAt(page.playheadSecs); // nothing recorded: as before
+    }
+    // Plays one recording from its start. False if there's none.
+    function playRecording(sg) {
         if (!sg)
             return false;
         page._lastAutoResume = sg.start; // the guard below counts from here
@@ -1852,7 +1905,7 @@ Item {
                             if (page.paneCount === 4) page.stopAllPanes();
                             else player.stop();
                         } else {
-                            page.playAt(page.playheadSecs);
+                            page.playPressed();
                         }
                     }
                 }
@@ -2101,6 +2154,17 @@ Item {
                 onMonthStepped: (y, m) => page.showMonth(y, m, true)
                 onDateSelected: (y, m, d) => {
                     page.selYear = y; page.selMonth = m; page.selDay = d;
+                    page._dayFresh = true;
+                    // A new day starts at its beginning: stop what the old
+                    // day was playing (its end would otherwise auto-play on
+                    // into the new day from the old time) and move the
+                    // playhead and the timeline's view back to midnight.
+                    page._suppressResume = true;
+                    page._nasPlaying = null;
+                    player.stop();
+                    page.stopAllPanes();
+                    page.playheadSecs = 0;
+                    timeline.centerOn(0, timeline.zoom);
                     // Cached per-camera days are for the OLD date; a stale entry
                     // would make assignGridPane skip the search for a camera
                     // re-entering the grid and play the wrong day.

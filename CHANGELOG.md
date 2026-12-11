@@ -6,6 +6,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 While the project is pre-1.0, minor versions may still change behaviour.
 
+## [0.4.3] — 2026-12-11
+
+### Fixed
+
+- **Picking a date kept the old day's playhead.** Partway through one
+  day, picking another left the playhead at the same time of day, so
+  that day's earlier recordings were skipped, and a clip still playing
+  from the old day could auto-play on into the new one. Picking a date
+  now stops playback and moves the playhead and the timeline back to
+  midnight.
+
+## [0.4.2] — 2026-12-11
+
+### Changed
+
+- **Play after picking a date** starts with that day's first recording
+  (and with Auto-play next, plays the rest in order). From a gap
+  between recordings, Play starts the next one.
+- **The playback speed is remembered** across restarts and updates.
+
+### Fixed
+
+- **Auto-play next sometimes stopped**, mostly at 2x and faster: the
+  playhead trails the picture, so a clip that had ended looked unfinished
+  and was reopened near its end, then stopped. A NAS clip now moves on
+  as soon as its file ends, whatever the playhead says.
+
 ## [0.4.1] — 2026-12-11
 
 ### Added

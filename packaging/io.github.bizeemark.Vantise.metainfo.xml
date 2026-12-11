@@ -28,6 +28,12 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.4.3" date="2026-12-11">
+      <description><p>Picking a date on the calendar stops what was playing and moves the playhead back to the start of the day, so Play and Auto-play next go through all of that day's recordings.</p></description>
+    </release>
+    <release version="0.4.2" date="2026-12-11">
+      <description><p>After picking a date, Play starts with that day's first recording, and with Auto-play next goes on through the rest. The playback speed is remembered, and Auto-play next no longer stops at high speeds.</p></description>
+    </release>
     <release version="0.4.1" date="2026-12-11">
       <description><p>Previous and next recording buttons, and Auto-play next: when a recording ends, the next one of the day plays. The Events list scrolls faster.</p></description>
     </release>
