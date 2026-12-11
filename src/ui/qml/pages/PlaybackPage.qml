@@ -263,6 +263,9 @@ Item {
         property string nasFolder: ""
         property bool nasSource: false
         property alias thumbView: page.thumbView
+        // The Events page lists the share's clips too.
+        onNasFolderChanged: Events.nasFolder = nasFolder
+        Component.onCompleted: Events.nasFolder = nasFolder
     }
 
     // Panes are per-CAMERA (model: Devices), so these iterate device rows —
@@ -788,9 +791,14 @@ Item {
         return s + " s";
     }
 
-    function openAt(hostId, channel, timestamp) {
+    // onNas: the event is a clip on the NAS share (or one covers it), so play
+    // it from there whatever source Playback was showing.
+    function openAt(hostId, channel, timestamp, onNas) {
         // Event jump targets one specific camera and moment — single-pane flow.
         setPaneCount(1);
+        page.thumbView = false;
+        if (onNas && pbStore.nasFolder !== "")
+            pbStore.nasSource = true;
         page.missedEvent = null;
         page._jumpEvent = Events.eventAt(hostId, channel, timestamp);
         page._jumpTimestamp = timestamp;
@@ -1419,9 +1427,11 @@ Item {
                         spacing: 6
                         Text {
                             leftPadding: 12
+                            readonly property int count: dayBlock.modelData.clips.length
                             text: Qt.formatDate(new Date(page.calYear, page.calMonth - 1,
                                                          dayBlock.modelData.day), "dddd, MMMM d")
-                                  + "  \u00B7  " + dayBlock.modelData.clips.length
+                                  + "  (" + (count === 1 ? qsTr("1 recording")
+                                                         : qsTr("%1 recordings").arg(count)) + ")"
                             color: Theme.text
                             font.pixelSize: 13
                             font.bold: true
@@ -1478,6 +1488,22 @@ Item {
                                 }
                             }
                         }
+                    }
+                }
+                // A ListView's own wheel scrolling crawls (a notch is a small
+                // flick). Move a fixed distance per notch instead, or by the
+                // touchpad's own pixel distance. NoButton: clicks and hovers
+                // still reach the thumbnails underneath.
+                MouseArea {
+                    anchors.fill: thumbList
+                    acceptedButtons: Qt.NoButton
+                    onWheel: (w) => {
+                        var dy = w.pixelDelta.y !== 0 ? w.pixelDelta.y : w.angleDelta.y / 120 * 160;
+                        var top = thumbList.originY;
+                        var bottom = thumbList.originY + thumbList.contentHeight - thumbList.height;
+                        thumbList.contentY = Math.max(top, Math.min(Math.max(top, bottom),
+                                                                    thumbList.contentY - dy));
+                        thumbList.returnToBounds();
                     }
                 }
             }

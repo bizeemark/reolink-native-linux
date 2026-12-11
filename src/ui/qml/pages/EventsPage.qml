@@ -9,7 +9,7 @@ import ReolinkApp.Core
 // wide windows. Clicking an event jumps to Playback at that camera/time.
 Item {
     id: page
-    signal jumpToPlayback(var hostId, var channel, var timestamp)
+    signal jumpToPlayback(var hostId, var channel, var timestamp, bool onNas)
 
     readonly property int columnWidth: Math.min(width - Theme.spacing * 4, 820)
 
@@ -21,6 +21,7 @@ Item {
         case "visitor": return "🔔";
         case "offline": return "⚠";
         case "online": return "✔";
+        case "recording": return "🎞";
         default: return "👁";
         }
     }
@@ -32,6 +33,7 @@ Item {
         case "visitor": return qsTr("Visitor");
         case "offline": return qsTr("Went offline");
         case "online": return qsTr("Back online");
+        case "recording": return qsTr("Recording");
         default: return qsTr("Motion");
         }
     }
@@ -43,6 +45,7 @@ Item {
         case "visitor": return Theme.danger;
         case "offline": return Theme.danger;
         case "online": return Theme.online;
+        case "recording": return "#5aa6c8";
         default: return Theme.textMuted;
         }
     }
@@ -228,7 +231,8 @@ Item {
                     { key: "vehicle", label: qsTr("Vehicle") },
                     { key: "pet", label: qsTr("Pet") },
                     { key: "visitor", label: qsTr("Visitor") },
-                    { key: "motion", label: qsTr("Motion") }
+                    { key: "motion", label: qsTr("Motion") },
+                    { key: "recording", label: qsTr("NAS recordings") }
                 ]
                 Rectangle {
                     required property var modelData
@@ -308,6 +312,7 @@ Item {
                 required property string camera
                 required property string timeText
                 required property string thumbnail
+                required property bool onNas
                 required property var hostId
                 required property var channel
                 required property var timestamp
@@ -400,7 +405,7 @@ Item {
                 }
 
                 HoverHandler { id: rowHover }
-                TapHandler { onTapped: page.jumpToPlayback(hostId, channel, timestamp) }
+                TapHandler { onTapped: page.jumpToPlayback(hostId, channel, timestamp, onNas) }
             }
 
             // Empty state

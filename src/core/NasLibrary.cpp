@@ -239,29 +239,37 @@ QVector<Clip> clipsForDay(const QString &cameraFolder, const QDate &day,
     return out;
 }
 
+QVector<Clip> clipsOn(const QString &cameraFolder, const QDate &day)
+{
+    QVector<Clip> out;
+    if (cameraFolder.isEmpty() || !day.isValid())
+        return out;
+    const QString folder = dayFolder(cameraFolder, day);
+    const QStringList files = clipFiles(folder);
+    if (files.isEmpty())
+        return out;
+    const QVector<Snapshot> snaps = snapshotsIn(folder);
+    for (const QString &f : files) {
+        Clip c;
+        if (!parseClipName(f, nullptr, nullptr, &c.start))
+            continue;
+        c.path = QDir(folder).filePath(f);
+        c.snapshot = snapshotFor(c, snaps);
+        out.append(c);
+    }
+    std::sort(out.begin(), out.end(),
+              [](const Clip &a, const Clip &b) { return a.start < b.start; });
+    return out;
+}
+
 QVector<Clip> clipsInMonth(const QString &cameraFolder, int year, int month)
 {
     QVector<Clip> out;
     const QDate first(year, month, 1);
     if (cameraFolder.isEmpty() || !first.isValid())
         return out;
-    for (int d = 1; d <= first.daysInMonth(); ++d) {
-        const QString folder = dayFolder(cameraFolder, QDate(year, month, d));
-        const QStringList files = clipFiles(folder);
-        if (files.isEmpty())
-            continue;
-        const QVector<Snapshot> snaps = snapshotsIn(folder);
-        for (const QString &f : files) {
-            Clip c;
-            if (!parseClipName(f, nullptr, nullptr, &c.start))
-                continue;
-            c.path = QDir(folder).filePath(f);
-            c.snapshot = snapshotFor(c, snaps);
-            out.append(c);
-        }
-    }
-    std::sort(out.begin(), out.end(),
-              [](const Clip &a, const Clip &b) { return a.start < b.start; });
+    for (int d = 1; d <= first.daysInMonth(); ++d)
+        out += clipsOn(cameraFolder, QDate(year, month, d));
     return out;
 }
 

@@ -26,6 +26,10 @@ struct EventRecord {
     QString type;         // "motion" | "person" | "vehicle" | "pet" | "visitor"
     QString camera;       // device name at event time
     QString thumbnail;    // optional JPEG path
+    // Not stored: set on events read from a NAS share's clips (nas, id -1),
+    // and on any event a NAS clip covers (onNas), so playback reads the NAS.
+    bool nas = false;
+    bool onNas = false;
 };
 
 // SQLite-backed application store: devices, channels, layouts.

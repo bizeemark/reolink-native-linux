@@ -197,9 +197,9 @@ ApplicationWindow {
                 }
                 PlaybackPage { id: playbackPage; active: nav.currentIndex === 1 && window.visible }
                 EventsPage {
-                    onJumpToPlayback: (hostId, channel, timestamp) => {
+                    onJumpToPlayback: (hostId, channel, timestamp, onNas) => {
                         nav.currentIndex = 1;
-                        playbackPage.openAt(hostId, channel, timestamp);
+                        playbackPage.openAt(hostId, channel, timestamp, onNas);
                     }
                 }
                 DeviceSettingsPage { id: settingsPage }

@@ -4,7 +4,12 @@
 
 #include "DeviceManager.h"
 
+#include "core/NasLibrary.h"
 #include "core/Paths.h"
+
+#include <QCoreApplication>
+#include <QPointer>
+#include <QtConcurrent/QtConcurrent>
 
 #include <QDateTime>
 #include <QDir>
@@ -18,6 +23,12 @@ namespace rl {
 // Retention cap: the inbox keeps only the newest N events, discarding older ones
 // from both the model and the database.
 static constexpr int kMaxEvents = 100;
+// NAS clips are read from the share each time rather than stored, so they
+// don't count against kMaxEvents; this only bounds a very busy share.
+static constexpr int kMaxNasEvents = 1000;
+// How far back the share is read when events are kept forever.
+static constexpr int kNasDaysWhenUnlimited = 31;
+static constexpr int kNasRescanMs = 2 * 60 * 1000;
 
 // Thumbnail paths come from the database, which can outlive the directory they
 // were written in: a copied profile, or an AppImage database carried into the
@@ -39,6 +50,8 @@ EventManager::EventManager(Database *db, DeviceManager *devices, QObject *parent
     m_mergeSeconds = settings.value(QStringLiteral("events/mergeSeconds"), 60).toInt();
     m_motionEvents = settings.value(QStringLiteral("events/motion"), true).toBool();
     m_retentionDays = settings.value(QStringLiteral("events/retentionDays"), 7).toInt();
+    m_nasFolder = settings.value(QStringLiteral("playback/nasFolder")).toString();
+    m_nasClearedAt = settings.value(QStringLiteral("events/nasClearedAt"), 0).toLongLong();
     m_db->trimEvents(kMaxEvents);   // enforce the cap on any pre-existing history
     purgeExpired();                 // and the age limit
     auto *hourly = new QTimer(this);
@@ -55,6 +68,16 @@ EventManager::EventManager(Database *db, DeviceManager *devices, QObject *parent
             &EventManager::onThumbnailReady);
     connect(m_devices, &DeviceManager::connectivityChanged, this,
             &EventManager::onConnectivity);
+
+    // NAS clips: read once the device list is up, then every couple of
+    // minutes for new ones, and whenever the cameras change.
+    auto *nasTimer = new QTimer(this);
+    connect(nasTimer, &QTimer::timeout, this, &EventManager::rescanNas);
+    nasTimer->start(kNasRescanMs);
+    QTimer::singleShot(0, this, &EventManager::rescanNas);
+    connect(m_devices, &QAbstractItemModel::modelReset, this, &EventManager::rescanNas);
+    connect(m_devices, &QAbstractItemModel::rowsInserted, this, &EventManager::rescanNas);
+    connect(m_devices, &QAbstractItemModel::rowsRemoved, this, &EventManager::rescanNas);
 
     // Test hook: RL_MOCK_EVENTS seeds in-memory events (no DB writes) so the
     // inbox UI can be verified without cameras.
@@ -98,6 +121,39 @@ void EventManager::reload()
 {
     beginResetModel();
     m_all = m_db->recentEvents(kMaxEvents);
+    // Merge in the NAS clips. A clip that a detection the app caught live
+    // already covers isn't listed again: the detection keeps its type (the
+    // share's file names don't say what was seen) and gains the snapshot when
+    // it has none of its own.
+    if (!m_nas.isEmpty()) {
+        const qint64 cutoff = m_retentionDays > 0
+            ? QDateTime::currentSecsSinceEpoch() - qint64(m_retentionDays) * 86400 : 0;
+        for (const EventRecord &clip : std::as_const(m_nas)) {
+            if (clip.timestamp <= m_nasClearedAt || clip.timestamp < cutoff)
+                continue;
+            bool covered = false;
+            for (EventRecord &e : m_all) {
+                if (e.nas || e.hostId != clip.hostId || e.channel != clip.channel
+                    || e.type == QLatin1String("online") || e.type == QLatin1String("offline"))
+                    continue;
+                // Detection fires as the camera starts recording; allow for
+                // clock drift before and a long clip after.
+                if (e.timestamp < clip.timestamp - 15 || e.timestamp > clip.timestamp + 90)
+                    continue;
+                covered = true;
+                e.onNas = true;
+                if (!clip.thumbnail.isEmpty()
+                    && (e.thumbnail.isEmpty() || !QFile::exists(e.thumbnail)))
+                    e.thumbnail = clip.thumbnail;
+                break;
+            }
+            if (!covered)
+                m_all.append(clip);
+        }
+        std::stable_sort(m_all.begin(), m_all.end(), [](const EventRecord &a, const EventRecord &b) {
+            return a.timestamp > b.timestamp;
+        });
+    }
     m_view.clear();
     for (int i = 0; i < m_all.size(); ++i)
         if (matches(m_all[i]))
@@ -152,6 +208,8 @@ QVariant EventManager::data(const QModelIndex &index, int role) const
         return e.hostId;
     case ChannelRole:
         return e.channel;
+    case OnNasRole:
+        return e.nas || e.onNas;
     }
     return {};
 }
@@ -161,7 +219,7 @@ QHash<int, QByteArray> EventManager::roleNames() const
     return {
         {TypeRole, "type"},         {CameraRole, "camera"}, {TimestampRole, "timestamp"},
         {TimeTextRole, "timeText"}, {ThumbnailRole, "thumbnail"}, {HostIdRole, "hostId"},
-        {ChannelRole, "channel"},
+        {ChannelRole, "channel"},   {OnNasRole, "onNas"},
     };
 }
 
@@ -258,21 +316,7 @@ void EventManager::onDetection(qint64 hostId, int channel, const QString &type,
                                  << ")";
     }
 
-    // Enforce the retention cap: drop the oldest events beyond kMaxEvents from
-    // the view (highest indices, since m_view is ascending), the in-memory list,
-    // and the database. Normally this trims exactly one event per new arrival.
-    if (m_all.size() > kMaxEvents) {
-        for (int vi = m_view.size() - 1; vi >= 0 && m_view[vi] >= kMaxEvents; --vi) {
-            beginRemoveRows({}, vi, vi);
-            m_view.remove(vi);
-            endRemoveRows();
-        }
-        for (int i = kMaxEvents; i < m_all.size(); ++i)
-            removeThumbnail(m_all.at(i).thumbnail);
-        m_all.resize(kMaxEvents);
-        m_db->trimEvents(kMaxEvents);
-        emit countChanged();
-    }
+    enforceCap();
 }
 
 void EventManager::setMergeSeconds(int seconds)
@@ -303,6 +347,7 @@ void EventManager::setRetentionDays(int days)
     QSettings().setValue(QStringLiteral("events/retentionDays"), days);
     emit cleanupChanged();
     purgeExpired(); // a shorter limit applies right away
+    rescanNas();    // and changes how far back the share is read
 }
 
 void EventManager::purgeExpired()
@@ -360,17 +405,127 @@ void EventManager::onConnectivity(qint64 hostId, int channel, const QString &nam
                           QStringLiteral("io.github.bizeemark.Vantise"),
                           hostId, rec.channel, rec.timestamp);
 
-    if (m_all.size() > kMaxEvents) {
-        for (int vi = m_view.size() - 1; vi >= 0 && m_view[vi] >= kMaxEvents; --vi) {
-            beginRemoveRows({}, vi, vi);
-            m_view.remove(vi);
-            endRemoveRows();
+    enforceCap();
+}
+
+void EventManager::enforceCap()
+{
+    // The retention cap: the database keeps only the newest kMaxEvents events.
+    // Normally this trims exactly one per new arrival.
+    int stored = 0;
+    bool over = false;
+    for (const EventRecord &e : std::as_const(m_all)) {
+        if (e.nas)
+            continue;
+        if (++stored > kMaxEvents) {
+            removeThumbnail(e.thumbnail);
+            over = true;
         }
-        for (int i = kMaxEvents; i < m_all.size(); ++i)
-            removeThumbnail(m_all.at(i).thumbnail);
-        m_all.resize(kMaxEvents);
-        m_db->trimEvents(kMaxEvents);
-        emit countChanged();
+    }
+    if (!over)
+        return;
+    m_db->trimEvents(kMaxEvents);
+    reload();
+}
+
+void EventManager::setNasFolder(const QString &folder)
+{
+    if (m_nasFolder == folder)
+        return;
+    m_nasFolder = folder;
+    emit nasFolderChanged();
+    rescanNas();
+}
+
+void EventManager::rescanNas()
+{
+    if (m_nasFolder.isEmpty()) {
+        if (!m_nas.isEmpty()) {
+            m_nas.clear();
+            reload();
+        }
+        return;
+    }
+    if (m_nasScanning) {
+        m_nasRescan = true;
+        return;
+    }
+    struct Camera {
+        qint64 hostId;
+        int channel;
+        QString name;
+    };
+    QVector<Camera> cameras;
+    for (int row = 0; row < m_devices->rowCount(); ++row) {
+        const QVariantMap info = m_devices->cameraInfo(row);
+        const QString name = info.value(QStringLiteral("name")).toString();
+        if (!name.isEmpty())
+            cameras.append({info.value(QStringLiteral("hostId")).toLongLong(),
+                            info.value(QStringLiteral("channel")).toInt(), name});
+    }
+    if (cameras.isEmpty())
+        return;
+    m_nasScanning = true;
+    const int days = m_retentionDays > 0 ? qMin(m_retentionDays, kNasDaysWhenUnlimited)
+                                         : kNasDaysWhenUnlimited;
+    const QString root = m_nasFolder;
+    QPointer<EventManager> self(this);
+    // Listing a share can take a moment over the network: off the GUI thread.
+    (void)QtConcurrent::run([self, root, cameras, days] {
+        QVector<EventRecord> out;
+        const QDate today = QDate::currentDate();
+        for (const Camera &cam : cameras) {
+            const QString folder = nas::cameraFolder(root, cam.name);
+            if (folder.isEmpty())
+                continue;
+            for (int d = 0; d < days; ++d) {
+                for (const nas::Clip &c : nas::clipsOn(folder, today.addDays(-d))) {
+                    EventRecord r;
+                    r.hostId = cam.hostId;
+                    r.channel = cam.channel;
+                    r.timestamp = c.start.toSecsSinceEpoch();
+                    r.type = QStringLiteral("recording");
+                    r.camera = cam.name;
+                    r.thumbnail = c.snapshot;
+                    r.nas = true;
+                    r.onNas = true;
+                    out.append(r);
+                }
+            }
+        }
+        std::sort(out.begin(), out.end(), [](const EventRecord &a, const EventRecord &b) {
+            return a.timestamp > b.timestamp;
+        });
+        if (out.size() > kMaxNasEvents)
+            out.resize(kMaxNasEvents);
+        QMetaObject::invokeMethod(
+            qApp, [self, root, out] {
+                if (self)
+                    self->applyNasScan(root, out);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void EventManager::applyNasScan(const QString &folder, const QVector<EventRecord> &events)
+{
+    m_nasScanning = false;
+    if (folder == m_nasFolder) {
+        // Unchanged since the last scan: leave the list (and its scroll) alone.
+        bool same = events.size() == m_nas.size();
+        for (int i = 0; same && i < events.size(); ++i)
+            same = events[i].timestamp == m_nas[i].timestamp && events[i].hostId == m_nas[i].hostId
+                   && events[i].channel == m_nas[i].channel
+                   && events[i].thumbnail == m_nas[i].thumbnail;
+        if (!same) {
+            qCInfo(lcCore).noquote() << "events:" << events.size() << "clips on the NAS in" << folder;
+            m_nas = events;
+            reload();
+        }
+    }
+    if (m_nasRescan || folder != m_nasFolder) {
+        m_nasRescan = false;
+        rescanNas();
     }
 }
 
@@ -403,6 +558,8 @@ QVariantList EventManager::eventMarkersFor(qint64 hostId, int channel, qint64 da
             continue;
         if (e.type == QLatin1String("offline") || e.type == QLatin1String("online"))
             continue; // connectivity events aren't recordings
+        if (e.nas)
+            continue; // a NAS clip is a recording, not a detection
         QString kind = QStringLiteral("other");
         if (e.type == QLatin1String("person") || e.type == QLatin1String("face"))
             kind = QStringLiteral("person");
@@ -466,6 +623,10 @@ void EventManager::clear()
     for (const QString &f : dir.entryList({QStringLiteral("event_*.jpg")}, QDir::Files))
         dir.remove(f);
     m_db->clearEvents();
+    // NAS clips can't be deleted from here (the share is the record): hide
+    // the ones up to now instead.
+    m_nasClearedAt = QDateTime::currentSecsSinceEpoch();
+    QSettings().setValue(QStringLiteral("events/nasClearedAt"), m_nasClearedAt);
     m_unread = 0;
     emit unreadChanged();
     reload();

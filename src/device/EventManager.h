@@ -30,6 +30,11 @@ class EventManager : public QAbstractListModel
     Q_PROPERTY(int mergeSeconds READ mergeSeconds WRITE setMergeSeconds NOTIFY cleanupChanged)
     Q_PROPERTY(bool motionEvents READ motionEvents WRITE setMotionEvents NOTIFY cleanupChanged)
     Q_PROPERTY(int retentionDays READ retentionDays WRITE setRetentionDays NOTIFY cleanupChanged)
+    // The folder a NAS share with the cameras' clips is mounted at (Playback's
+    // setting). Each clip there shows as a "recording" event with the snapshot
+    // the camera saved, so cameras without an SD card still fill the inbox.
+    // These are read from the share, not stored: the share is the record.
+    Q_PROPERTY(QString nasFolder READ nasFolder WRITE setNasFolder NOTIFY nasFolderChanged)
 
 public:
     enum Role {
@@ -40,6 +45,7 @@ public:
         ThumbnailRole,
         HostIdRole,
         ChannelRole,
+        OnNasRole,   // a NAS clip covers this event: play it from the share
     };
 
     EventManager(Database *db, DeviceManager *devices, QObject *parent = nullptr);
@@ -61,6 +67,10 @@ public:
     void setMotionEvents(bool on);
     int retentionDays() const { return m_retentionDays; }
     void setRetentionDays(int days);
+    QString nasFolder() const { return m_nasFolder; }
+    void setNasFolder(const QString &folder);
+    // Reads the NAS folder again now (it is also re-read every two minutes).
+    Q_INVOKABLE void rescanNas();
 
     Q_INVOKABLE void markAllRead();
     // This camera's inbox detections on the given day (dayStart = local midnight
@@ -84,6 +94,7 @@ signals:
     void cameraFilterChanged();
     void popupsEnabledChanged();
     void cleanupChanged();
+    void nasFolderChanged();
     // The user clicked a desktop notification — jump to this event's playback.
     void eventActivated(qint64 hostId, int channel, qint64 timestamp);
 
@@ -98,6 +109,9 @@ private:
     // camera, still active within the merge window). Records it as seen.
     bool isRepeat(qint64 hostId, int channel, const QString &type, qint64 now);
     void purgeExpired();
+    // Drops database events beyond the retention cap (NAS events don't count).
+    void enforceCap();
+    void applyNasScan(const QString &folder, const QVector<EventRecord> &events);
     bool matches(const EventRecord &e) const;
 
     Database *m_db;
@@ -113,6 +127,11 @@ private:
     bool m_motionEvents = true;
     int m_retentionDays = 7;
     QHash<QString, qint64> m_lastSeen; // "host:channel:type" -> last detection (Unix s)
+    QString m_nasFolder;
+    QVector<EventRecord> m_nas;      // the share's clips, from the last scan
+    bool m_nasScanning = false;
+    bool m_nasRescan = false;        // another scan was asked for during one
+    qint64 m_nasClearedAt = 0;       // "Clear" hides NAS clips up to this time
 };
 
 } // namespace rl

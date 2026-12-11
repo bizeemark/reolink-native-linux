@@ -53,6 +53,9 @@ inline constexpr double kFallbackDuration = 30;
 QVector<Clip> clipsForDay(const QString &cameraFolder, const QDate &day,
                           const DurationProbe &probe = probeDuration);
 
+// One day folder's clips, oldest first, with snapshots but without lengths.
+QVector<Clip> clipsOn(const QString &cameraFolder, const QDate &day);
+
 // Every clip in a month, oldest first, with snapshots but without lengths
 // (duration 0): for the thumbnail view, which shouldn't have to open each file.
 QVector<Clip> clipsInMonth(const QString &cameraFolder, int year, int month);
