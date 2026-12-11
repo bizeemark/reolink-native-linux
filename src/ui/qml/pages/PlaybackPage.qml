@@ -263,6 +263,8 @@ Item {
         property string nasFolder: ""
         property bool nasSource: false
         property alias thumbView: page.thumbView
+        // When a recording ends, play the next one of the day.
+        property bool autoNext: true
         // The Events page lists the share's clips too.
         onNasFolderChanged: Events.nasFolder = nasFolder
         Component.onCompleted: Events.nasFolder = nasFolder
@@ -542,13 +544,33 @@ Item {
                 if (player.state !== StreamPlayer.Stopped || !page.active
                     || page.paneCount !== 1 || page._suppressResume)
                     return;
+                // Loop guard: if we keep EOFing at the spot we just resumed
+                // from, stay stopped. (Only near it: playing an earlier
+                // recording afterwards must still be able to move on.)
+                if (Math.abs(page.playheadSecs - page._lastAutoResume) <= 2)
+                    return;
+                // Where playback stopped: inside a recording (a camera's long
+                // recording spans several files, and each ends the stream),
+                // or at a recording's end. The playhead ticks once a second
+                // and trails the picture, so "the end" is its last 3 seconds.
+                var cur = page.recordingAt(page.playheadSecs);
+                var next = page.recordingAt(page.playheadSecs + 1);
+                var atEnd = !cur || cur.end - page.playheadSecs <= 3;
+                // A recording right after this one (no gap) also carries on.
+                var adjoining = next && (!cur || next.start > cur.start);
+                if (atEnd && !adjoining) {
+                    // A gap after this recording: on to the next one, if wanted.
+                    if (pbStore.autoNext)
+                        page.playAdjacent(1);
+                    return;
+                }
+                if (adjoining && atEnd) {
+                    page._lastAutoResume = next.start;
+                    page.playAt(next.start);
+                    return;
+                }
                 // The +1 nudge lands inside the NEXT file — replaying the exact
                 // boundary second would resolve to the file that just ended.
-                if (!page.inRecording(page.playheadSecs + 1))
-                    return;
-                // Loop guard: if we keep EOFing at the same spot, stay stopped.
-                if (page.playheadSecs <= page._lastAutoResume + 2)
-                    return;
                 page._lastAutoResume = page.playheadSecs;
                 page.playAt(page.playheadSecs + 1);
             });
@@ -795,6 +817,34 @@ Item {
                 best = sg;
         }
         return best;
+    }
+    // The recording before (dir < 0) or after (dir > 0) the one at the
+    // playhead, by start time; from a gap, the nearest one either side. Null
+    // at the day's first or last.
+    function adjacentRecording(dir) {
+        var cur = page.recordingAt(page.playheadSecs);
+        var ref = cur ? cur.start : page.playheadSecs;
+        var best = null, segs = timeline.segments;
+        for (var i = 0; i < segs.length; i++) {
+            var sg = segs[i];
+            var after = dir > 0 ? sg.start > ref + 0.5 : sg.start < ref - 0.5;
+            if (after && (!best || (dir > 0 ? sg.start < best.start : sg.start > best.start)))
+                best = sg;
+        }
+        return best;
+    }
+    // Plays the previous or next recording from its start. False if none.
+    function playAdjacent(dir) {
+        var sg = page.adjacentRecording(dir);
+        if (!sg)
+            return false;
+        page._lastAutoResume = sg.start; // the guard below counts from here
+        // Zoomed in, keep it in view.
+        if (timeline.zoom > 1 && (sg.start < timeline.viewStart
+                                  || sg.start > timeline.viewStart + timeline.visibleSpan))
+            timeline.centerOn(sg.start, timeline.zoom);
+        page.playAt(sg.start);
+        return true;
     }
     function hms(sec) {
         var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
@@ -1809,6 +1859,45 @@ Item {
                 Ctl { glyph: "⏹"; tip: qsTr("Stop")
                       onActivated: { page._suppressResume = true;
                                      player.stop(); page.stopAllPanes(); } }
+                Ctl {
+                    glyph: "⏮"
+                    tip: qsTr("Previous recording")
+                    opacity: page.adjacentRecording(-1) ? 1 : 0.4
+                    onActivated: page.playAdjacent(-1)
+                }
+                Ctl {
+                    glyph: "⏭"
+                    tip: qsTr("Next recording")
+                    opacity: page.adjacentRecording(1) ? 1 : 0.4
+                    onActivated: page.playAdjacent(1)
+                }
+                Rectangle {
+                    width: autoNextText.implicitWidth + 20; height: 30; radius: Theme.radius
+                    color: pbStore.autoNext ? Theme.accentDim
+                         : autoNextHover.hovered ? Theme.surfaceAlt : Theme.surface
+                    border.color: Theme.border
+                    Text {
+                        id: autoNextText
+                        anchors.centerIn: parent
+                        text: qsTr("Auto-play next")
+                        color: pbStore.autoNext ? Theme.text : Theme.textMuted
+                        font.pixelSize: 12
+                    }
+                    HoverHandler { id: autoNextHover }
+                    TapHandler { onTapped: pbStore.autoNext = !pbStore.autoNext }
+                    ToolTip {
+                        visible: autoNextHover.hovered
+                        delay: 500
+                        x: (parent.width - width) / 2
+                        y: -height - 8
+                        contentItem: Text {
+                            text: pbStore.autoNext ? qsTr("On: when a recording ends, the next one of the day plays")
+                                                   : qsTr("Off: playback stops when a recording ends")
+                            color: Theme.text; font.pixelSize: 11
+                        }
+                        background: Rectangle { color: Theme.surfaceAlt; border.color: Theme.border; radius: 4 }
+                    }
+                }
                 Ctl {
                     glyph: page.audioOn ? "🔊" : "🔈"
                     tip: !page.audioOn

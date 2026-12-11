@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(vantise
-    VERSION 0.4.0
+    VERSION 0.4.1
     DESCRIPTION "Vantise: live view and playback for Reolink cameras and NVRs"
     LANGUAGES CXX)
 

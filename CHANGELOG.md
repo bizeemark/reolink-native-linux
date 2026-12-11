@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 While the project is pre-1.0, minor versions may still change behaviour.
 
+## [0.4.1] — 2026-12-11
+
+### Added
+
+- **Previous and next recording** buttons (⏮ ⏭) beside Play and Stop.
+- **Auto-play next.** When a recording ends, the next one of the day
+  plays. On by default; the switch beside the buttons turns it off.
+
+### Fixed
+
+- A NAS clip that ended could restart at its own last second instead of
+  stopping, because the playhead trails the picture by up to a second.
+
 ## [0.4.0] — 2026-12-11
 
 The first release as **Vantise**, a fork of reolink-native-linux by

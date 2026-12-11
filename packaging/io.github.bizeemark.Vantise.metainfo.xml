@@ -28,6 +28,9 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.4.1" date="2026-12-11">
+      <description><p>Previous and next recording buttons, and Auto-play next: when a recording ends, the next one of the day plays. The Events list scrolls faster.</p></description>
+    </release>
     <release version="0.4.0" date="2026-12-11">
       <description><p>The first Vantise release. Playback reads the clips your cameras save to a NAS share: pick the folder the share is mounted at, and its clips fill the timeline, with a snapshot when you hover one, a Thumbnails view of the month and a progress slider for the clip playing. The Events list shows the NAS clips too, so cameras without an SD card still have events. A new name and icon.</p></description>
     </release>
