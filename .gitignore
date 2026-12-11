@@ -15,3 +15,10 @@ build-flatpak/
 # Kept locally, not published: design notes, research and dev tools
 docs/
 tools/
+
+# Kept locally beside the source: Flatpak builds (tools/build-flatpak.sh),
+# the fake NAS clips the tests and headless runs use, and the headless
+# test profile.
+flatpak-build/
+sample-recordings/
+.headless-profile/

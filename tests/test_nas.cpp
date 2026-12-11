@@ -172,8 +172,8 @@ private slots:
     // The real FFmpeg probe, against a real clip when the sample set is around.
     void probesARealClip()
     {
-        const QString sample = QDir::homePath()
-            + "/projects/claude/vantise-sample-recordings/porch/2026/12/10/Porch_00_20261210161015.mp4";
+        const QString sample = QStringLiteral(VANTISE_SAMPLES_DIR)
+            + "/porch/2026/12/10/Porch_00_20261210161015.mp4";
         if (!QFile::exists(sample))
             QSKIP("sample recordings not present");
         QCOMPARE(qRound(nas::probeDuration(sample)), 25);

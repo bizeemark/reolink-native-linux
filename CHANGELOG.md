@@ -6,6 +6,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 While the project is pre-1.0, minor versions may still change behaviour.
 
+## [0.4.0] — 2026-12-11
+
+The first release as **Vantise**, a fork of reolink-native-linux by
+TodesengelX.
+
+### Added
+
+- **NAS playback.** Playback reads the clips your cameras save to a NAS
+  share. Choose the folder the share is mounted at with the NAS button,
+  and each camera's clips fill the timeline and the calendar.
+- **Snapshots on the timeline.** Hovering a NAS clip shows the snapshot
+  the camera saved with it.
+- **Thumbnails view.** Every NAS clip of the month as its snapshot,
+  newest first, by day. Pick one to play it.
+- **Progress slider.** Drag through the recording being played.
+- **NAS clips in Events.** The share's clips show as Recordings, with
+  their snapshots, so cameras without an SD card still fill the inbox.
+  Opening one plays it from the NAS.
+
+### Changed
+
+- **New name and icon:** Vantise, with app ID io.github.bizeemark.Vantise.
+  Settings and saved passwords carry over from reolink-native-linux.
+- The Events list and Thumbnails view scroll faster with a mouse wheel.
+
 ## [0.3.6] — 2026-12-05
 
 ### Added

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(vantise
-    VERSION 0.3.6
+    VERSION 0.4.0
     DESCRIPTION "Vantise: live view and playback for Reolink cameras and NVRs"
     LANGUAGES CXX)
 
@@ -147,6 +147,8 @@ qt_add_resources(vantise "ui_icons"
 )
 
 target_link_libraries(vantise PRIVATE reolink_core Qt6::QuickControls2 Qt6::Widgets)
+# One place for the version: project() above.
+target_compile_definitions(vantise PRIVATE VANTISE_VERSION="${PROJECT_VERSION}")
 
 qt_add_translations(vantise
     TS_FILES i18n/reolink-client_en.ts i18n/reolink-client_es.ts i18n/reolink-client_de.ts i18n/reolink-client_ru.ts
@@ -180,3 +182,6 @@ endforeach()
 # test_tls stands up a TLS server and drives a real FFmpeg open on a worker
 # thread; it needs longer than the default and its own network permission.
 set_tests_properties(test_tls PROPERTIES TIMEOUT 90)
+# test_nas reads a real clip from the local sample set when it's there.
+target_compile_definitions(test_nas PRIVATE
+    VANTISE_SAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/sample-recordings")

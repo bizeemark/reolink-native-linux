@@ -74,3 +74,12 @@ modules:
     sources:
       - type: dir
         path: ../..
+        # Local folders that aren't part of the source (see .gitignore).
+        skip:
+          - .git
+          - build
+          - flatpak-build
+          - build-flatpak
+          - sample-recordings
+          - .headless-profile
+          - tools
